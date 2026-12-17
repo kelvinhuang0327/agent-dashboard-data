@@ -1,5 +1,3 @@
-# 2026-12-17 decisions
+# Legacy combined record
 
-- Merge gate A adopted (behind=0, all green on latest main, serial).
-- Backup key custody A adopted (Keychain + passphrase dual wrap); FP F8 and Healthy H6 landed.
-- wordgame task 7 (W9-W12) skipped by owner.
+Superseded by one-file-per-decision records: merge-gate-a.md, key-custody-a.md, wordgame-task7-skip.md. See data/dashboard.json decisions[].

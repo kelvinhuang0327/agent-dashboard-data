@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
-  "updated_at": "2026-12-17T12:53:43+08:00",
-  "source": "GitHub connector list_pull_requests (open) + handoff reports 2026-12-17",
+  "schema_version": 2,
+  "updated_at": "2026-12-17T12:59:48+08:00",
+  "source": "GitHub connector open PR/checks verified 2026-12-17 + owner rulings in chat + handoff reports",
   "owner": "kelvinhuang0327",
   "progress": {
     "seven_repo_88_items": {
@@ -127,14 +127,678 @@
   ],
   "pending_decisions": [
     {
-      "item": "MSA #842,#843 behind main: update branch rerun before merge (gate A)"
+      "id": "msa-844-845-merge",
+      "item": "MSA #844、#845 全綠且 behind=0，是否依閘門 A 串行合併？",
+      "recommendation": "merge",
+      "priority": "high"
     },
     {
-      "item": "wordgame repo description + LICENSE"
+      "id": "msa-842-843-update",
+      "item": "MSA #842、#843 全綠但 behind，是否 update branch 重跑全綠後合併？",
+      "recommendation": "update-merge",
+      "priority": "high"
     },
     {
-      "item": "Mac batch: chain/ranking/v2 write/P2 copy"
+      "id": "sps123-next",
+      "item": "SPS #123 recreate 超過 2 小時未生效，下一步？",
+      "recommendation": "manual",
+      "priority": "high"
+    },
+    {
+      "id": "msa-final-test-run",
+      "item": "MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）",
+      "recommendation": "synthetic-only",
+      "priority": "high"
+    },
+    {
+      "id": "mac-batch",
+      "item": "Mac 批次是否一次執行（chain/排名/v2 寫入/P2 複本/Keychain 實測）？",
+      "recommendation": "run",
+      "priority": "high"
+    },
+    {
+      "id": "wordgame-description-license",
+      "item": "wordgame repo 描述與 LICENSE 如何定案？",
+      "recommendation": "A-reserve",
+      "priority": "medium"
+    },
+    {
+      "id": "msa-draft-acceptance",
+      "item": "MSA draft #839、#840、#841、#846 驗收轉正？",
+      "recommendation": "accept",
+      "priority": "medium"
+    },
+    {
+      "id": "biglotto-replay-push",
+      "item": "大樂透配對回放工具本機完成，429 冷卻後推送合併？",
+      "recommendation": "push",
+      "priority": "medium"
+    },
+    {
+      "id": "ci-patch-branch-protection",
+      "item": "SPS/IN CI patch 是否在確認 branch protection 後套用？",
+      "recommendation": "apply",
+      "priority": "medium"
+    },
+    {
+      "id": "workflow-patches",
+      "item": "workflow patch 手動套用或補 GitHub App Workflows 權限？",
+      "recommendation": "app-permission",
+      "priority": "medium"
+    },
+    {
+      "id": "moneymarket-ai-path",
+      "item": "MoneyMarket .ai context 文件本機路徑如何處置？",
+      "recommendation": "redact",
+      "priority": "low"
+    },
+    {
+      "id": "msa-769-close",
+      "item": "MSA #769 加速草稿依 evolution 排除裁定關閉或保留？",
+      "recommendation": "close",
+      "priority": "low"
+    },
+    {
+      "id": "in-workers2-stability",
+      "item": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？",
+      "recommendation": "keep-if-clean",
+      "priority": "low"
     }
   ],
-  "merge_gate": "A: behind=0 and all checks green on latest main, serial merges"
+  "merge_gate": "A: behind=0 and all checks green on latest main, serial merges",
+  "decisions": [
+    {
+      "id": "merge-gate-a",
+      "question": "合併閘門採 A（behind=0+最新 main 全綠串行）或 B（merge queue）？",
+      "options": [
+        {
+          "id": "A",
+          "label": "閘門 A"
+        },
+        {
+          "id": "B",
+          "label": "merge queue"
+        }
+      ],
+      "recommendation": "A",
+      "status": "decided",
+      "result": "A",
+      "decided_at": "2026-12-17T11:24:47+08:00",
+      "evidence": [
+        "owner ruling in chat 2026-12-17",
+        "FamilyPlatform #42",
+        "Healthy #90"
+      ],
+      "priority": "high",
+      "owner_action_required": false,
+      "next_step": "所有合併依閘門 A 執行",
+      "repo": null,
+      "decision_file": "decisions/merge-gate-a.md"
+    },
+    {
+      "id": "key-custody-a",
+      "question": "備份金鑰保管採 A（Keychain+passphrase 雙層）或其他？",
+      "options": [
+        {
+          "id": "A",
+          "label": "雙層 Keychain+passphrase"
+        },
+        {
+          "id": "other",
+          "label": "其他"
+        }
+      ],
+      "recommendation": "A",
+      "status": "decided",
+      "result": "A",
+      "decided_at": "2026-12-17T11:24:47+08:00",
+      "evidence": [
+        "FamilyPlatform #42 merged",
+        "Healthy #90 merged"
+      ],
+      "priority": "high",
+      "owner_action_required": false,
+      "next_step": "Mac 首次 Keychain 實測",
+      "repo": null,
+      "decision_file": "decisions/key-custody-a.md"
+    },
+    {
+      "id": "wordgame-task7-skip",
+      "question": "wordgame 任務 7（W9-W12）續行或略過？",
+      "options": [
+        {
+          "id": "skip",
+          "label": "略過"
+        },
+        {
+          "id": "continue",
+          "label": "續行"
+        }
+      ],
+      "recommendation": "skip",
+      "status": "decided",
+      "result": "skip",
+      "decided_at": "2026-12-16T22:36:00+08:00",
+      "evidence": [
+        "owner ruling 2026-12-16"
+      ],
+      "priority": "medium",
+      "owner_action_required": false,
+      "next_step": "本批不計入完成分母",
+      "repo": "wordgame",
+      "decision_file": "decisions/wordgame-task7-skip.md"
+    },
+    {
+      "id": "evolution-engine-excluded",
+      "question": "evolution_engine 回放或正式排除？",
+      "options": [
+        {
+          "id": "exclude",
+          "label": "正式排除不回放"
+        },
+        {
+          "id": "replay",
+          "label": "回放"
+        }
+      ],
+      "recommendation": "exclude",
+      "status": "decided",
+      "result": "exclude",
+      "decided_at": "2026-12-15T16:47:00+08:00",
+      "evidence": [
+        "MSA PR #811 ADR-0006 merged"
+      ],
+      "priority": "high",
+      "owner_action_required": false,
+      "next_step": "不要重開",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/evolution-engine-excluded.md"
+    },
+    {
+      "id": "holdout-frozen",
+      "question": "539/威力彩保留期更新或維持凍結？",
+      "options": [
+        {
+          "id": "freeze",
+          "label": "維持凍結"
+        },
+        {
+          "id": "update",
+          "label": "更新"
+        }
+      ],
+      "recommendation": "freeze",
+      "status": "decided",
+      "result": "freeze",
+      "decided_at": "2026-12-15T16:47:00+08:00",
+      "evidence": [
+        "MSA PR #783 preregistration merged"
+      ],
+      "priority": "high",
+      "owner_action_required": false,
+      "next_step": "未授權不得讀保留期",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/holdout-frozen.md"
+    },
+    {
+      "id": "sps-effect-override-skip",
+      "question": "SPS effect override 或略過等 Prisma 放寬？",
+      "options": [
+        {
+          "id": "skip",
+          "label": "略過"
+        },
+        {
+          "id": "override",
+          "label": "override"
+        }
+      ],
+      "recommendation": "skip",
+      "status": "decided",
+      "result": "skip",
+      "decided_at": "2026-12-15T16:53:00+08:00",
+      "evidence": [
+        "owner ruling 2026-12-15"
+      ],
+      "priority": "medium",
+      "owner_action_required": false,
+      "next_step": "勿再提議 override",
+      "repo": "Stock-Prediction-System",
+      "decision_file": "decisions/sps-effect-override-skip.md"
+    },
+    {
+      "id": "wordgame-public",
+      "question": "wordgame 維持 Public 或改 Private？",
+      "options": [
+        {
+          "id": "public",
+          "label": "維持 Public"
+        },
+        {
+          "id": "private",
+          "label": "改 Private"
+        }
+      ],
+      "recommendation": "public",
+      "status": "decided",
+      "result": "public",
+      "decided_at": "2026-12-10T16:41:00+08:00",
+      "evidence": [
+        "owner ruling 2026-12-10"
+      ],
+      "priority": "medium",
+      "owner_action_required": false,
+      "next_step": "不要反覆確認",
+      "repo": "wordgame",
+      "decision_file": "decisions/wordgame-public.md"
+    },
+    {
+      "id": "betting-pool-removed",
+      "question": "Betting-pool 是否納入七專案優化？",
+      "options": [
+        {
+          "id": "remove",
+          "label": "移除"
+        },
+        {
+          "id": "include",
+          "label": "納入"
+        }
+      ],
+      "recommendation": "remove",
+      "status": "decided",
+      "result": "remove",
+      "decided_at": "2026-12-10T10:47:00+08:00",
+      "evidence": [
+        "owner ruling 2026-12-10"
+      ],
+      "priority": "medium",
+      "owner_action_required": false,
+      "next_step": "不得自行加回",
+      "repo": null,
+      "decision_file": "decisions/betting-pool-removed.md"
+    },
+    {
+      "id": "sps123-recreate",
+      "question": "SPS #123 採 @dependabot recreate 或關閉人工升級？",
+      "options": [
+        {
+          "id": "recreate",
+          "label": "recreate"
+        },
+        {
+          "id": "manual",
+          "label": "關閉人工升級"
+        }
+      ],
+      "recommendation": "recreate",
+      "status": "decided",
+      "result": "recreate",
+      "decided_at": "2026-12-17T10:33:25+08:00",
+      "evidence": [
+        "https://github.com/kelvinhuang0327/Stock-Prediction-System/pull/123#issuecomment-7792955829",
+        "checks 2 success/7 failure at 2026-12-17 check"
+      ],
+      "priority": "high",
+      "owner_action_required": false,
+      "next_step": "recreate 尚未生效；見 sps123-next",
+      "repo": "Stock-Prediction-System",
+      "decision_file": "decisions/sps123-recreate.md"
+    },
+    {
+      "id": "msa-844-845-merge",
+      "question": "MSA #844、#845 全綠且 behind=0，是否依閘門 A 串行合併？",
+      "options": [
+        {
+          "id": "merge",
+          "label": "串行合併"
+        },
+        {
+          "id": "wait",
+          "label": "等支線"
+        }
+      ],
+      "recommendation": "merge",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "GitHub check 2026-12-17: base=main 177e0ac, 11/11 green reported"
+      ],
+      "priority": "high",
+      "owner_action_required": true,
+      "next_step": "owner 核准後串行合併，一次一張",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/msa-844-845-merge.md"
+    },
+    {
+      "id": "msa-842-843-update",
+      "question": "MSA #842、#843 全綠但 behind，是否 update branch 重跑全綠後合併？",
+      "options": [
+        {
+          "id": "update-merge",
+          "label": "update 重跑後合併"
+        },
+        {
+          "id": "wait",
+          "label": "等支線"
+        }
+      ],
+      "recommendation": "update-merge",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "GitHub check 2026-12-17: base d51d27c, main 177e0ac"
+      ],
+      "priority": "high",
+      "owner_action_required": true,
+      "next_step": "update 後 checks 全綠才合併",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/msa-842-843-update.md"
+    },
+    {
+      "id": "sps123-next",
+      "question": "SPS #123 recreate 超過 2 小時未生效，下一步？",
+      "options": [
+        {
+          "id": "manual",
+          "label": "人工升級 lucide-react+eslint"
+        },
+        {
+          "id": "wait",
+          "label": "再等"
+        },
+        {
+          "id": "close",
+          "label": "關閉"
+        }
+      ],
+      "recommendation": "manual",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "recreate comment 2026-12-17T10:33+08:00",
+        "checks still 2 success/7 failure"
+      ],
+      "priority": "high",
+      "owner_action_required": true,
+      "next_step": "裁定後執行人工升級並依閘門 A 合併",
+      "repo": "Stock-Prediction-System",
+      "decision_file": "decisions/sps123-next.md"
+    },
+    {
+      "id": "msa-final-test-run",
+      "question": "MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）",
+      "options": [
+        {
+          "id": "synthetic-only",
+          "label": "只放行合成 dry-run"
+        },
+        {
+          "id": "defer",
+          "label": "暫緩"
+        }
+      ],
+      "recommendation": "synthetic-only",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "preregistration MSA #783",
+        "dry-run design done, execution blocked"
+      ],
+      "priority": "high",
+      "owner_action_required": true,
+      "next_step": "放行後只跑合成資料，不讀保留期",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/msa-final-test-run.md"
+    },
+    {
+      "id": "mac-batch",
+      "question": "Mac 批次是否一次執行（chain/排名/v2 寫入/P2 複本/Keychain 實測）？",
+      "options": [
+        {
+          "id": "run",
+          "label": "一次批次執行"
+        },
+        {
+          "id": "defer",
+          "label": "暫緩"
+        }
+      ],
+      "recommendation": "run",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "Mac checklist prepared 2026-12-17"
+      ],
+      "priority": "high",
+      "owner_action_required": true,
+      "next_step": "owner 在 Mac 依清單執行並回報",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/mac-batch.md"
+    },
+    {
+      "id": "wordgame-description-license",
+      "question": "wordgame repo 描述與 LICENSE 如何定案？",
+      "options": [
+        {
+          "id": "A-reserve",
+          "label": "描述 A+先保留權利"
+        },
+        {
+          "id": "other",
+          "label": "其他"
+        }
+      ],
+      "recommendation": "A-reserve",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "options sheet prepared 2026-12-16"
+      ],
+      "priority": "medium",
+      "owner_action_required": true,
+      "next_step": "owner 在 About 修改描述並定 LICENSE",
+      "repo": "wordgame",
+      "decision_file": "decisions/wordgame-description-license.md"
+    },
+    {
+      "id": "msa-draft-acceptance",
+      "question": "MSA draft #839、#840、#841、#846 驗收轉正？",
+      "options": [
+        {
+          "id": "accept",
+          "label": "驗收後轉正"
+        },
+        {
+          "id": "hold",
+          "label": "維持 draft"
+        }
+      ],
+      "recommendation": "accept",
+      "status": "pending_acceptance",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "GitHub open draft check 2026-12-17"
+      ],
+      "priority": "medium",
+      "owner_action_required": false,
+      "next_step": "協調者驗收；#846 需真實資料驗收",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/msa-draft-acceptance.md"
+    },
+    {
+      "id": "biglotto-replay-push",
+      "question": "大樂透配對回放工具本機完成，429 冷卻後推送合併？",
+      "options": [
+        {
+          "id": "push",
+          "label": "推送全綠合併"
+        },
+        {
+          "id": "hold",
+          "label": "暫緩"
+        }
+      ],
+      "recommendation": "push",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "local commit 8efa357, tests 8 passed, push blocked by HTTP 429"
+      ],
+      "priority": "medium",
+      "owner_action_required": false,
+      "next_step": "冷卻後串行 push，閘門 A",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/biglotto-replay-push.md"
+    },
+    {
+      "id": "ci-patch-branch-protection",
+      "question": "SPS/IN CI patch 是否在確認 branch protection 後套用？",
+      "options": [
+        {
+          "id": "apply",
+          "label": "確認後套用"
+        },
+        {
+          "id": "defer",
+          "label": "暫緩"
+        }
+      ],
+      "recommendation": "apply",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "estimated SPS weekly save 96-120 min, IN ~35 min (inferred)"
+      ],
+      "priority": "medium",
+      "owner_action_required": true,
+      "next_step": "owner 確認 branch protection",
+      "repo": null,
+      "decision_file": "decisions/ci-patch-branch-protection.md"
+    },
+    {
+      "id": "workflow-patches",
+      "question": "workflow patch 手動套用或補 GitHub App Workflows 權限？",
+      "options": [
+        {
+          "id": "manual",
+          "label": "手動套用"
+        },
+        {
+          "id": "app-permission",
+          "label": "補 App 權限"
+        },
+        {
+          "id": "defer",
+          "label": "暫緩"
+        }
+      ],
+      "recommendation": "app-permission",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "GitHub App lacks Workflows permission"
+      ],
+      "priority": "medium",
+      "owner_action_required": true,
+      "next_step": "owner 處理權限或手動套用",
+      "repo": null,
+      "decision_file": "decisions/workflow-patches.md"
+    },
+    {
+      "id": "moneymarket-ai-path",
+      "question": "MoneyMarket .ai context 文件本機路徑如何處置？",
+      "options": [
+        {
+          "id": "redact",
+          "label": "移除/遮蔽路徑"
+        },
+        {
+          "id": "keep",
+          "label": "保留"
+        }
+      ],
+      "recommendation": "redact",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "noted Phase 17"
+      ],
+      "priority": "low",
+      "owner_action_required": true,
+      "next_step": "裁定後修改",
+      "repo": "MoneyMarketStrategies",
+      "decision_file": "decisions/moneymarket-ai-path.md"
+    },
+    {
+      "id": "msa-769-close",
+      "question": "MSA #769 加速草稿依 evolution 排除裁定關閉或保留？",
+      "options": [
+        {
+          "id": "close",
+          "label": "關閉"
+        },
+        {
+          "id": "keep",
+          "label": "保留備案"
+        }
+      ],
+      "recommendation": "close",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "evolution-engine-excluded decided"
+      ],
+      "priority": "low",
+      "owner_action_required": true,
+      "next_step": "裁定後關閉或註記保留",
+      "repo": "MathStatisticalAnalysis",
+      "decision_file": "decisions/msa-769-close.md"
+    },
+    {
+      "id": "in-workers2-stability",
+      "question": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？",
+      "options": [
+        {
+          "id": "keep-if-clean",
+          "label": "滿5無flake結案"
+        },
+        {
+          "id": "rollback",
+          "label": "退回 workers:1"
+        }
+      ],
+      "recommendation": "keep-if-clean",
+      "status": "pending",
+      "result": null,
+      "decided_at": null,
+      "evidence": [
+        "IN #37 merged workers:2",
+        "2/5 verified no flake"
+      ],
+      "priority": "low",
+      "owner_action_required": false,
+      "next_step": "追蹤至 5 支 PR",
+      "repo": "InnovativeNovels",
+      "decision_file": "decisions/in-workers2-stability.md"
+    }
+  ],
+  "decisions_summary": {
+    "decided": 9,
+    "pending": 12,
+    "pending_acceptance": 1,
+    "total": 22
+  }
 }
