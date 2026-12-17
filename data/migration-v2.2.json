@@ -1,0 +1,207 @@
+{
+ "schema_revision": "2.2",
+ "source": {
+  "commit": "efd752e3bfbfb4aa00998028ebc07147f2a45de2",
+  "blob_sha": "d38c3187d66b235886d6cdce68a1000c60d4ad82",
+  "path": "data/dashboard.json",
+  "url": "https://github.com/kelvinhuang0327/agent-dashboard-data/blob/efd752e3bfbfb4aa00998028ebc07147f2a45de2/data/dashboard.json"
+ },
+ "baseline": {
+  "commit": "b87b26f8c450a7b695c9fa5e34e540a6ac357420",
+  "blob_sha": "f06056458658c89e0cf9dfd71c182266bbd3d3ea",
+  "path": "data/dashboard.json",
+  "url": "https://github.com/kelvinhuang0327/agent-dashboard-data/blob/b87b26f8c450a7b695c9fa5e34e540a6ac357420/data/dashboard.json"
+ },
+ "entries": [
+  {
+   "source_key": "msa-ranking-recalc-and-biglotto-v2-write",
+   "source_pointer": "/pending_decisions/0",
+   "source_status": "pending",
+   "status": "mapped",
+   "target_ids": [
+    "mac-ranking-recalc",
+    "mac-lotto-v2-write"
+   ],
+   "reason": "僅對應原問題。舊資料稱 chain 可能已跑；先核對收據，不重跑、不沿用寫入授權。",
+   "approval": null
+  },
+  {
+   "source_key": "fp-canonical-surface",
+   "source_pointer": "/pending_decisions/1",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "F1：缺 canonical surface 的對應裁定。",
+   "approval": null
+  },
+  {
+   "source_key": "fp-non-loopback-tls",
+   "source_pointer": "/pending_decisions/2",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "F5：缺網路暴露與 TLS 範圍裁定。",
+   "approval": null
+  },
+  {
+   "source_key": "healthy-real-corpus-policy",
+   "source_pointer": "/pending_decisions/3",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "H4：真實語料政策不等同合成驗收。",
+   "approval": null
+  },
+  {
+   "source_key": "healthy-license",
+   "source_pointer": "/pending_decisions/4",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "H10：缺授權條款與文件決策。",
+   "approval": null
+  },
+  {
+   "source_key": "healthy-node-pin-relax",
+   "source_pointer": "/pending_decisions/5",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "H12：缺 Node 版本限制決策。",
+   "approval": null
+  },
+  {
+   "source_key": "healthy-production-tls-positioning",
+   "source_pointer": "/pending_decisions/6",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "H13：缺部署及 TLS 政策決策。",
+   "approval": null
+  },
+  {
+   "source_key": "mms-ai-local-path",
+   "source_pointer": "/pending_decisions/7",
+   "source_status": "pending",
+   "status": "mapped",
+   "target_ids": [
+    "moneymarket-ai-path"
+   ],
+   "reason": "M8：對應本機路徑處理議題，不等於已選取處理方式或同意推送。",
+   "approval": null
+  },
+  {
+   "source_key": "in-journeys-in-ci",
+   "source_pointer": "/pending_decisions/8",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "A4：Journeys 納入 CI 與 workers:2 穩定性並非同一決策。",
+   "approval": null
+  },
+  {
+   "source_key": "in-native-signing-release",
+   "source_pointer": "/pending_decisions/9",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "C4：原生簽章發行未列入 Keychain 合成驗收。",
+   "approval": null
+  },
+  {
+   "source_key": "ma-void-archive-wording",
+   "source_pointer": "/pending_decisions/10",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "D4：缺 VOID 封存措辭裁定。",
+   "approval": null
+  },
+  {
+   "source_key": "ma-scope-expansion-scheduler-db-kelly",
+   "source_pointer": "/pending_decisions/11",
+   "source_status": "pending",
+   "status": "unresolved",
+   "target_ids": [],
+   "reason": "F4：缺排程、資料庫與 Kelly 範圍裁定。",
+   "approval": null
+  },
+  {
+   "source_key": "backup-key-custody-fp-healthy",
+   "source_pointer": "/decided_decisions/0",
+   "source_status": "decided",
+   "status": "mapped",
+   "target_ids": [
+    "key-custody-a"
+   ],
+   "reason": "雙層保管政策一致；未涵蓋任何實機操作。兩版時間不同，不回填。",
+   "approval": null
+  },
+  {
+   "source_key": "merge-gate-a-or-b",
+   "source_pointer": "/decided_decisions/1",
+   "source_status": "decided",
+   "status": "mapped",
+   "target_ids": [
+    "merge-gate-a"
+   ],
+   "reason": "合併條件 A 一致；不代表個別 PR 已核准。兩版時間不同，不回填。",
+   "approval": null
+  },
+  {
+   "source_key": "sps-123-recreate-wait-or-manual-upgrade",
+   "source_pointer": "/decided_decisions/2",
+   "source_status": "decided",
+   "status": "unresolved",
+   "target_ids": [
+    "sps123-next"
+   ],
+   "reason": "舊列僅監看；新版要求選擇下一步，重審不等同撤回監看或人工升級。",
+   "approval": null
+  },
+  {
+   "source_key": "mac-batch-acceptance",
+   "source_pointer": "/decided_decisions/3",
+   "source_status": "decided",
+   "status": "superseded",
+   "target_ids": [
+    "mac-batch"
+   ],
+   "reason": "原排程已拆項；既不等同核准四大類，也不涵蓋其後細分的操作。",
+   "approval": null
+  },
+  {
+   "source_key": "msa-lotto-replay-push",
+   "source_pointer": "/decided_decisions/4",
+   "source_status": "decided",
+   "status": "unresolved",
+   "target_ids": [
+    "biglotto-replay-push"
+   ],
+   "reason": "舊列推送不代表合併或授權新 head；缺可核對的範圍。",
+   "approval": null
+  },
+  {
+   "source_key": "wordgame-description-and-license",
+   "source_pointer": "/decided_decisions/5",
+   "source_status": "decided",
+   "status": "unresolved",
+   "target_ids": [
+    "wordgame-description-license"
+   ],
+   "reason": "舊列描述與授權已選，新列待裁定。須核對原文及適用版本。",
+   "approval": null
+  },
+  {
+   "source_key": "msa-final-test-release",
+   "source_pointer": "/decided_decisions/6",
+   "source_status": "decided",
+   "status": "unresolved",
+   "target_ids": [
+    "msa-final-test-run"
+   ],
+   "reason": "舊列實跑與新版限合成資料的範圍不明；嚴禁延伸為真實保留期授權。",
+   "approval": null
+  }
+ ]
+}

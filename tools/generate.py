@@ -1,148 +1,339 @@
 #!/usr/bin/env python3
-"""Single source of truth: data/dashboard.json decisions[].
-
-Generates README.md, decisions/<id>.md, and the derived fields
-pending_decisions + decisions_summary inside dashboard.json.
-Usage: python3 tools/generate.py [--check]
---check exits 1 if generated content differs (for CI; see
-docs/workflow-template-consistency.yml.txt, Owner adds it manually).
-Never edit generated files by hand; edit decisions[] then rerun.
-"""
-import json, sys
+"""Generate local read-only views. --check compares bytes, never live status."""
+import argparse
+import hashlib
+import html
+import json
+import re
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+if __package__:
+    from .validate import load_data, validate
+else:
+    from validate import load_data, validate
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data" / "dashboard.json"
+DATA = ROOT / "data/dashboard.json"
+# A pre-generator receipt already tracked by the base commit. Preserve its
+# exact bytes; every other unrecognized page still fails consistency checks.
+ARCHIVED_DECISION_SHA256 = {
+    "decisions/2026-12-17-merge-gate-a-and-key-custody-a.md":
+        "85659b8826c844c0c607cbba9f21cba0de3977cb9bd7fbe8c4a268912a90de33",
+}
 PRIO = {"high": 0, "medium": 1, "low": 2}
+ACTIVE = ("pending", "pending_acceptance", "blocked")
+LEGACY = ("id", "question", "recommendation", "priority", "owner_action_required",
+          "status", "repo", "options", "detail", "updated_at")
+VIEW = ("id", "question", "status", "priority", "live_checks", "owner_action_required", "repo",
+        "target_repos", "options", "recommendation", "decision_file", "next_step",
+        "depends_on", "blocks", "claimed_by", "claim_expires_at", "review_after",
+        "must_recheck_live", "confidence", "requires", "option_actions")
+FILTERS = {
+    "owner": lambda d: d["owner_action_required"],
+    "coordinator": lambda d: True,
+    "acceptance": lambda d: d["status"] == "pending_acceptance",
+}
 
 
 def summary(ds):
-    s = {"decided": 0, "pending": 0, "pending_acceptance": 0,
-         "superseded": 0, "blocked": 0, "total": len(ds),
-         "owner_action_required": sum(1 for d in ds if d["owner_action_required"])}
-    for d in ds:
-        s[d["status"]] = s.get(d["status"], 0) + 1
-    return s
+    counts = {k: 0 for k in ("decided", *ACTIVE, "superseded")}
+    for row in ds:
+        counts[row["status"]] += 1
+    return dict(counts, total=len(ds), owner_action_required=sum(
+        row["owner_action_required"] is True for row in ds))
+
+
+def active(ds):
+    return sorted((x for x in ds if x["status"] in ACTIVE),
+                  key=lambda x: PRIO[x["priority"]])
 
 
 def pending(ds):
-    return [{"id": d["id"], "question": d["question"],
-             "recommendation": d["recommendation"], "priority": d["priority"],
-             "owner_action_required": d["owner_action_required"],
-             "status": d["status"]}
-            for d in sorted(ds, key=lambda x: PRIO[x["priority"]])
-            if d["status"] in ("pending", "pending_acceptance", "blocked")]
+    return [dict({k: x[k] for k in LEGACY if k in x}, key=x["id"],
+                 item=x["question"], title=x["question"]) for x in active(ds)]
 
 
-def decision_md(d):
-    opts = ", ".join(f"`{o['id']}` {o['label']}" for o in d["options"])
-    lines = [f"# {d['id']}", "",
-             f"- Status: **{d['status']}**", f"- Priority: {d['priority']}",
-             f"- Repo: {d['repo'] or '-'}", f"- Question: {d['question']}",
-             f"- Options: {opts}", f"- Recommendation: `{d['recommendation']}`"
-             " (recommendation is NOT owner approval)",
-             f"- Result: {d['result'] or '-'}",
-             f"- Decided by: {d['decided_by'] or '-'} | Recorded by: {d['recorded_by']}"
-             f" | Model: {d['model']}",
-             f"- Decided at: {d['decided_at'] or '-'}",
-             f"- Authorization scope: {d['authorization_scope'] or '-'}",
-             f"- Confidence: {d['confidence']}",
-             f"- Owner action required: {d['owner_action_required']}",
-             f"- Depends on: {', '.join(d['depends_on']) or '-'}"
-             f" | Blocks: {', '.join(d['blocks']) or '-'}",
-             f"- Claimed by: {d['claimed_by'] or '-'}"
-             f" (expires {d['claim_expires_at'] or '-'})",
-             f"- Review after: {d['review_after'] or '-'}",
-             f"- Must recheck live before acting: {d['must_recheck_live']}",
-             f"- Next step: {d['next_step']}", "- Evidence:"]
-    lines += [f"  - {e}" for e in d["evidence"]]
+def derive(data):
+    """Rebuild every decision projection, never update a timestamp or grant."""
+    ds = data["decisions"]
+    by_id = {}
+    for row in ds:
+        key = row["id"]
+        if (not re.fullmatch("[a-z0-9-]+", key) or key in by_id
+                or row["decision_file"] != f"decisions/{key}.md"):
+            raise ValueError("duplicate/invalid id or decision_file")
+        by_id[key] = row
+        row["blocks"] = []
+    for row in ds:
+        for dep in row["depends_on"]:
+            if dep not in by_id:
+                raise ValueError("unknown dependency")
+            by_id[dep]["blocks"].append(row["id"])
+    data["decisions_summary"] = summary(ds)
+    data["pending_decisions"] = pending(ds)
+    return data
+
+
+def encode(data):
+    return json.dumps(data, ensure_ascii=False, allow_nan=False, indent=1) + "\n"
+
+
+def md(value):
+    """Escape all dynamic Markdown table cells and free text."""
+    if value is None or value == [] or value == "":
+        return "—"
+    if isinstance(value, list):
+        return ", ".join(map(md, value))
+    if isinstance(value, dict):
+        value = json.dumps(value, ensure_ascii=False, sort_keys=True)
+    text = html.escape(" ".join(str(value).split()), quote=False)
+    return re.sub(r"[\\|\[\]`*_~@]", lambda m: f"&#{ord(m[0])};", text)
+
+
+def stamp(data, digest):
+    return (f"v{md(data['schema_revision'])} · {md(data['updated_at'])} "
+            f"· 自 **{md(data['stale_at'])}** 起過期（含）\n\n"
+            f"`data/dashboard.json` SHA-256: `{digest}`")
+
+
+def decision_md(row, header):
+    lines = [f"# {row['id']}", "", header, "",
+             "唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。", ""]
+    for k in ("status", "priority", "repo", "target_repos", "question", "options",
+              "recommendation", "option_actions", "result", "owner_action_required",
+              "decided_by", "decider_model", "recorded_by", "recorder_model", "model", "decided_at",
+              "authorization_scope", "confidence", "requires", "depends_on",
+              "blocks", "supersedes", "superseded_by", "claimed_by",
+              "claim_expires_at", "review_after", "must_recheck_live", "live_checks", "next_step"):
+        if k in row:
+            value = row[k]
+            if k == "options":
+                value = [f"{o['id']}: {o['label']}" for o in value]
+            lines.append(f"- `{k}`: {md(value)}")
+    lines += ["", "## Evidence", ""]
+    lines.extend(f"- {md(x)}" for x in row["evidence"])
+    if not row["evidence"]:
+        lines.append("尚未提供。")
     return "\n".join(lines) + "\n"
 
 
-def readme(d):
-    ds, s = d["decisions"], d["decisions_summary"]
-    pend = sorted([x for x in ds if x["status"] != "decided"
-                   and x["status"] != "superseded"],
-                  key=lambda x: PRIO[x["priority"]])
-    dec = [x for x in ds if x["status"] == "decided"]
-    L = ["# agent-dashboard-data", "",
-         "## ⚡ Quick decisions for agents", "",
-         f"Updated: {d['updated_at']} (Asia/Taipei) · stale after {d['stale_at']}"
-         f" · Decided **{s['decided']}** · Pending **{s['pending']}**"
-         f" · Pending acceptance **{s['pending_acceptance']}**"
-         f" · Superseded {s['superseded']}"
-         f" · Owner action required **{s['owner_action_required']}**", "",
-         "Single source of truth: `data/dashboard.json` → `decisions[]`."
-         " This README, `decisions/*.md`, `pending_decisions` and"
-         " `decisions_summary` are generated by `tools/generate.py`;"
-         " never hand-edit them.", "",
-         "Filter undecided: `jq '.decisions[]|select(.status!=\"decided\""
-         " and .status!=\"superseded\")' data/dashboard.json`", "",
-         f"⚠️ Snapshot only. Before merging/acting recheck live: "
-         f"{', '.join(d['must_recheck_live'])}. A `recommendation` is not"
-         " owner approval.", "",
-         "### ⏳ Pending (need ruling/action)", "",
-         "| Priority | ID | Question | Recommendation | Options | Owner? |",
-         "|---|---|---|---|---|---|"]
-    for x in pend:
-        L.append(f"| {x['priority']} | `{x['id']}` | {x['question']} "
-                 f"| `{x['recommendation']}` "
-                 f"| {', '.join(o['id'] for o in x['options'])} "
-                 f"| {x['owner_action_required']} |")
-    L += ["", "### ✅ Decided (do not reopen)", "",
-          "| ID | Result | Decided by | Recorded by | Model | Decided at |",
-          "|---|---|---|---|---|---|"]
-    for x in dec:
-        L.append(f"| `{x['id']}` | {x['result']} | {x['decided_by']} "
-                 f"| {x['recorded_by']} | {x['model']} | {x['decided_at']} |")
-    L += ["", "## Progress metrics (do not mix definitions)", "",
-          "| Metric | Value | Definition | Source | As of | Confidence |",
-          "|---|---|---|---|---|---|"]
-    for m in d["progress"]["metrics"]:
-        val = (f"{m['done']}/{m['total']} ({m['percent']}%)"
-               if m.get("total") else f"{m['percent']}%")
-        L.append(f"| {m['label']} | {val} | {m['definition']} "
-                 f"| {m['source']} | {m['as_of']} | {m['confidence']} |")
-    prs = "; ".join(f"{r['name']} {len(r['open_prs'])}"
-                    + (f" ({','.join('#'+str(p['number']) for p in r['open_prs'])})"
-                       if r["open_prs"] else "")
-                    for r in d["repos"])
-    L += ["", f"Open PRs (snapshot): {prs}", "",
-          "## Reconciliation", "", d["reconciliation"], "",
-          "## Rules",
-          "- Coordinator writes; other agents read only. Claim an item by"
-          " setting `claimed_by`/`claim_expires_at` via the coordinator"
-          " before working it, to avoid duplicate work.",
-          "- Edit only `decisions[]` (and snapshot fields), then run"
-          " `python3 tools/generate.py`; CI check: `--check`"
-          " (workflow template in `docs/`, Owner adds manually).",
-          "- `decided_by` ≠ `recorded_by`; `model` only when confirmed,"
-          " else `unknown`. Never guess attribution for old records.",
-          "- Schema v2.1 in `schema/dashboard.schema.json`.",
-          "- No secrets or private data. Merge gate A: behind=0 + all"
-          " checks green on latest main, serial merges.", ""]
-    return "\n".join(L)
+def views(data, digest):
+    rows = active(data["decisions"])
+    for name, pick in FILTERS.items():
+        decisions = [{k: row[k] for k in VIEW if k in row} for row in rows if pick(row)]
+        yield name, {
+            "view": name, "read_only": True, "data_sha256": digest,
+            "schema_revision": data["schema_revision"], "updated_at": data["updated_at"],
+            "stale_at": data["stale_at"], "must_recheck_live": data["must_recheck_live"],
+            "count": len(decisions), "decisions": decisions,
+        }
+
+    yield "legacy", {
+        "view": "legacy", "read_only": True, "data_sha256": digest,
+        "schema_revision": data["schema_revision"], "updated_at": data["updated_at"],
+        "stale_at": data["stale_at"], "must_recheck_live": data["must_recheck_live"],
+        "key_namespace": "current_decision_id_not_historical_key",
+        "decisions_updated_at": None,
+        "decision_counts": data["decisions_summary"],
+        "pending_decisions": data["pending_decisions"],
+        "decided_decisions": [dict({k: row[k] for k in (
+            "id", "question", "repo", "status", "result", "decided_at", "decided_by",
+            "recorded_by", "model", "decider_model", "recorder_model") if k in row},
+            key=row["id"], title=row["question"], item=row["question"])
+            for row in data["decisions"] if row["status"] == "decided"],
+        "superseded_keys": [r["id"] for r in data["decisions"] if r["status"] == "superseded"],
+        "progress": legacy_progress(data["progress"]["metrics"]),
+    }
 
 
-def build():
-    d = json.loads(DATA.read_text())
-    d["decisions_summary"] = summary(d["decisions"])
-    d["pending_decisions"] = pending(d["decisions"])
-    files = {DATA: json.dumps(d, ensure_ascii=False, indent=1) + "\n",
-             ROOT / "README.md": readme(d)}
-    for x in d["decisions"]:
-        files[ROOT / x["decision_file"]] = decision_md(x)
+def legacy_progress(metrics):
+    by_id = {m["id"]: m for m in metrics}
+    result = {"metrics": metrics}
+    if "seven-repo-88" in by_id:
+        m = by_id["seven-repo-88"]
+        result["seven_repo_88_items"] = dict(
+            {k: m[k] for k in ("done", "total", "percent")}, note=m["definition"])
+    for key, metric in (("msa_success_plan_percent_approx", "msa-success-plan"),
+                        ("p2_replay_percent", "p2-replay")):
+        if metric in by_id:
+            result[key] = by_id[metric]["percent"]
+    return result
+
+
+def link(row):
+    return f"[{row['id']}]({row['decision_file']})"
+
+
+def readme(data, header):
+    ds, s = data["decisions"], data["decisions_summary"]
+    rows = active(ds)
+    lines = [
+        "# agent-dashboard-data", "", header, "",
+        f"共 **{s['total']}** 筆：已裁定 {s['decided']}、待裁定 {s['pending']}、"
+        f"待驗收 {s['pending_acceptance']}、受阻 {s['blocked']}、被取代 {s['superseded']}。", "",
+        f"[需 Owner 處理 {s['owner_action_required']}](views/owner.json) · "
+        f"[協調者：全部未結 {len(rows)}](views/coordinator.json) · "
+        f"[待驗收 {s['pending_acceptance']}](views/acceptance.json)（視圖有重疊，不可相加）", "",
+        "唯讀快照。建議不等於核准，認領不等於授權；到期後只能參考歷史。"
+        f"行動前必須重查：{md(data['must_recheck_live'])}。", "",
+        "## 未結事項", "",
+        "| 優先 | ID | 狀態 | 問題 | 建議（非核准） | 選項 | 需 Owner | 依賴 |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for x in rows:
+        options = md([o["id"] for o in x["options"]])
+        lines.append(f"| {md(x['priority'])} | {link(x)} | {x['status']} | "
+                     f"{md(x['question'])} | {md(x['recommendation'])} | {options} | "
+                     f"{'是' if x['owner_action_required'] else '否'} | {md(x['depends_on'])} |")
+    lines += ["", "## 裁定紀錄", "",
+              "| ID | 狀態 | 結果 | 裁定者 | 裁定模型 | 登錄者 | 登錄模型 | 裁定時間 | 取代者 |",
+              "|---|---|---|---|---|---|---|---|---|"]
+    for x in ds:
+        if x["status"] not in ACTIVE:
+            cells = (x.get(k, "unknown") for k in ("status", "result", "decided_by", "decider_model",
+                                                "recorded_by", "recorder_model", "decided_at", "superseded_by"))
+            lines.append(f"| {link(x)} | " + " | ".join(map(md, cells)) + " |")
+    lines += ["", "## 進度（不同口徑不可合計）", "",
+              "以下為來源所報數字，不代表獨立逐筆核帳通過。參見 [核帳工具](tools/progress.py) 與 [原始清單](data/progress-evidence.json)。", "",
+              "| 指標 | 數值 | 定義 | 來源 | 截至 | 信心 |", "|---|---|---|---|---|---|"]
+    for m in data["progress"]["metrics"]:
+        value = f"{m['percent']}%"
+        if m.get("total"):
+            value = f"{m['done']}/{m['total']} ({value})"
+        lines.append("| " + " | ".join(map(md, [m["label"], value, m["definition"],
+                                                  m["source"], m["as_of"], m["confidence"]])) + " |")
+    lines += ["", "## 儲存庫快照", ""]
+    for repo in data["repos"]:
+        nums = [f"#{p['number']}" for p in repo["open_prs"]]
+        lines.append(f"- {md(repo['name'])}：{len(nums)} 筆開啟中 PR（{md(nums)}）")
+    lines += ["", "## 核對說明", "", md(data["reconciliation"]), "",
+              f"合併規則（快照）：{md(data.get('merge_gate'))}", "",
+              "## 維護", "",
+              "- 只由協調者編輯 [dashboard.json](data/dashboard.json) 的 `decisions[]` 和快照來源欄位。"
+              "裁定者與登錄者分開記錄，模型無法確認時填 `unknown`。",
+              "- `claimed_by` 僅是快照；[實驗租約](docs/local-coordination.md) 不代表執行授權。",
+              "- `python3 tools/generate.py` 重建本頁、個案、視圖及衍生欄位。"
+              "`--check` 只比對本機產物，不會更新時間或查詢遠端狀態。",
+              "- [讀取契約](docs/reader-compatibility.md) · [轉接檔](views/legacy.json) · [Schema](schema/dashboard.schema.json)"
+              " · [CI 範本](docs/workflow-template-consistency.yml.txt)", ""]
+    return "\n".join(lines)
+
+
+def safe(path):
+    if path.is_symlink() or path.parent.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError(f"refusing unsafe path: {path.name}")
+    return path
+
+
+PRIVATE = re.compile(
+    r"(?i)(?:/(?:Users|home|Volumes|private|tmp|var/folders)/|~[/\\]|[a-z]:\\Users\\"
+    r"|(?:file|ssh|smb)://|[\w.+-]+@[\w.-]+\.[a-z]{2,}"
+    r"|\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY"
+    r"|\b(?:password|access_token|api[_-]?key|secret|authorization)\s*[:=]\s*\S+"
+    r"|\bbearer\s+[\w.-]{6,})"
+)
+
+
+def public_guard(data):
+    """Reject obvious leaks before projecting. This is not a privacy audit."""
+    def scan(value):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if re.fullmatch(r"(?i)(?:password|access_token|api[_-]?key|secret|token)", key):
+                    raise ValueError("private field rejected")
+                scan(key)
+                scan(item)
+        elif isinstance(value, list):
+            for item in value:
+                scan(item)
+        elif isinstance(value, str) and PRIVATE.search(value):
+            raise ValueError("possible private data rejected")
+    scan(data)
+    repos = {repo["name"] for repo in data["repos"]}
+    repos.add("agent-dashboard-data")
+    url = re.compile(r"https://github\.com/" + re.escape(data["owner"])
+                     + r"/([A-Za-z0-9_.-]+)(?:/[A-Za-z0-9_.-]+)*(?:#[A-Za-z0-9_.-]+)?")
+    for row in data["decisions"]:
+        for ref in (word for line in row["evidence"] for word in line.split()):
+            if re.search(r"(?i)(?://|(?:data|mailto|javascript):)", ref):
+                match = url.fullmatch(ref)
+                if not match or match[1] not in repos or "/../" in ref or "/./" in ref:
+                    raise ValueError(f"{row['id']}: noncanonical evidence link")
+
+
+def freshness(data, now):
+    """Computed for readers, never persisted in an artifact or treated as approval."""
+    start, stop = (datetime.fromisoformat(data[k].replace("Z", "+00:00"))
+                   for k in ("updated_at", "stale_at"))
+    if now < start:
+        return "NOT_YET_VALID"
+    return "STALE" if now >= stop else "WITHIN_TTL"
+
+
+def build(root=ROOT):
+    root = Path(root).resolve()
+    source = safe(root / "data/dashboard.json")
+    data = derive(load_data(source))
+    public_guard(data)
+    errors = validate(data)
+    if errors:
+        raise ValueError("; ".join(errors))
+    body = encode(data)
+    digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+    header = stamp(data, digest)
+    files = {source: body, root / "README.md": readme(data, header)}
+    for x in data["decisions"]:
+        if x["decision_file"] in ARCHIVED_DECISION_SHA256:
+            raise ValueError("generated decision cannot replace archived evidence")
+        files[root / x["decision_file"]] = decision_md(x, header)
+    for name, payload in views(data, digest):
+        files[root / "views" / f"{name}.json"] = encode(payload)
+    for path in files:
+        safe(path)
     return files
 
 
+def sync(root, check):
+    """Compare all outputs first. Never remove unrecognized pages."""
+    files = build(root)
+    extra = {p for pattern in ("decisions/*.md", "views/*.json")
+             for p in root.glob(pattern) if p not in files}
+    for path in tuple(extra):
+        expected = ARCHIVED_DECISION_SHA256.get(path.relative_to(root).as_posix())
+        if expected and hashlib.sha256(safe(path).read_bytes()).hexdigest() == expected:
+            extra.remove(path)
+    dirty = [p for p, content in files.items()
+             if not p.exists() or p.read_bytes() != content.encode("utf-8")]
+    if extra or (check and dirty):
+        print("INCONSISTENT:", sorted(str(p.relative_to(root)) for p in set(dirty) | extra))
+        return 1
+    if not check:
+        for path in dirty:
+            path.parent.mkdir(exist_ok=True)
+            with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+                tmp.write(files[path].encode("utf-8"))
+            temp = Path(tmp.name)
+            temp.chmod(0o644)
+            temp.replace(path)
+    data = json.loads(files[root / "data/dashboard.json"])
+    print("consistent" if check else f"generated {len(files)} files ({len(dirty)} changed)")
+    print(f"local only; {freshness(data, datetime.now(timezone.utc))}; stale_at={data['stale_at']}; remote state NOT checked")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="read-only local comparison")
+    args = parser.parse_args()
+    try:
+        return sync(ROOT, args.check)
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+        print(f"INVALID: {exc}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    files, check = build(), "--check" in sys.argv
-    bad = [str(p.relative_to(ROOT)) for p, c in files.items()
-           if not p.exists() or p.read_text() != c]
-    if check:
-        print("INCONSISTENT:", bad) if bad else print("consistent")
-        sys.exit(1 if bad else 0)
-    for p, c in files.items():
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(c)
-    print(f"generated {len(files)} files")
+    sys.exit(main())

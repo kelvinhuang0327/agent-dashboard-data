@@ -1,21 +1,39 @@
 # sps-effect-override-skip
 
-- Status: **decided**
-- Priority: medium
-- Repo: Stock-Prediction-System
-- Question: SPS effect override 或略過等 Prisma 放寬？
-- Options: `skip` 略過, `override` override
-- Recommendation: `skip` (recommendation is NOT owner approval)
-- Result: skip
-- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
-- Decided at: 2026-12-15T16:53:00+08:00
-- Authorization scope: SPS effect override only, wait Prisma
-- Confidence: confirmed
-- Owner action required: False
-- Depends on: - | Blocks: -
-- Claimed by: - (expires -)
-- Review after: -
-- Must recheck live before acting: False
-- Next step: 勿再提議 override
-- Evidence:
-  - owner ruling 2026-12-15
+v2.2 · 2026-12-17T13:05:31+08:00 · 自 **2026-12-17T14:05:31+08:00** 起過期（含）
+
+`data/dashboard.json` SHA-256: `dad27264ed2de9ee610e39df1d2399a65b47b2e0f70bff9ee2058d80699583d2`
+
+唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
+
+- `status`: decided
+- `priority`: medium
+- `repo`: Stock-Prediction-System
+- `target_repos`: kelvinhuang0327/Stock-Prediction-System
+- `question`: SPS effect override 或略過等 Prisma 放寬？
+- `options`: skip: 略過, override: override
+- `recommendation`: skip
+- `option_actions`: {"override": "needs&#95;review", "skip": "needs&#95;review"}
+- `result`: skip
+- `owner_action_required`: False
+- `decided_by`: owner (Kelvin)
+- `decider_model`: unknown
+- `recorded_by`: Muse (小黃)
+- `recorder_model`: unknown
+- `model`: unknown
+- `decided_at`: 2026-12-15T16:53:00+08:00
+- `authorization_scope`: SPS effect override only, wait Prisma
+- `confidence`: confirmed
+- `depends_on`: —
+- `blocks`: —
+- `supersedes`: —
+- `superseded_by`: —
+- `claimed_by`: —
+- `claim_expires_at`: —
+- `review_after`: —
+- `must_recheck_live`: False
+- `next_step`: 勿再提議 override
+
+## Evidence
+
+- owner ruling 2026-12-15
