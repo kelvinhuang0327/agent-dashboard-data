@@ -5,10 +5,17 @@
 - Repo: Stock-Prediction-System
 - Question: SPS #123 recreate 超過 2 小時未生效，下一步？
 - Options: `manual` 人工升級 lucide-react+eslint, `wait` 再等, `close` 關閉
-- Recommendation: `manual`
+- Recommendation: `manual` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: True
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: 2026-12-17T13:00:00+08:00
+- Must recheck live before acting: True
 - Next step: 裁定後執行人工升級並依閘門 A 合併
 - Evidence:
   - recreate comment 2026-12-17T10:33+08:00

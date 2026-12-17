@@ -5,10 +5,17 @@
 - Repo: MathStatisticalAnalysis
 - Question: 大樂透配對回放工具本機完成，429 冷卻後推送合併？
 - Options: `push` 推送全綠合併, `hold` 暫緩
-- Recommendation: `push`
+- Recommendation: `push` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: True
 - Next step: 冷卻後串行 push，閘門 A
 - Evidence:
   - local commit 8efa357, tests 8 passed, push blocked by HTTP 429

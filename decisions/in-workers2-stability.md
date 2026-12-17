@@ -5,10 +5,17 @@
 - Repo: InnovativeNovels
 - Question: IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？
 - Options: `keep-if-clean` 滿5無flake結案, `rollback` 退回 workers:1
-- Recommendation: `keep-if-clean`
+- Recommendation: `keep-if-clean` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 追蹤至 5 支 PR
 - Evidence:
   - IN #37 merged workers:2

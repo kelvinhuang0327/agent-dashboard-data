@@ -5,10 +5,17 @@
 - Repo: MathStatisticalAnalysis
 - Question: evolution_engine 回放或正式排除？
 - Options: `exclude` 正式排除不回放, `replay` 回放
-- Recommendation: `exclude`
+- Recommendation: `exclude` (recommendation is NOT owner approval)
 - Result: exclude
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: 2026-12-15T16:47:00+08:00
+- Authorization scope: MSA P2 replay scope
+- Confidence: confirmed
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 不要重開
 - Evidence:
   - MSA PR #811 ADR-0006 merged

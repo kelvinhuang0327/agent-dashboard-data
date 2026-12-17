@@ -5,10 +5,17 @@
 - Repo: MathStatisticalAnalysis
 - Question: MSA #844、#845 全綠且 behind=0，是否依閘門 A 串行合併？
 - Options: `merge` 串行合併, `wait` 等支線
-- Recommendation: `merge`
+- Recommendation: `merge` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: True
+- Depends on: - | Blocks: msa-842-843-update
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: True
 - Next step: owner 核准後串行合併，一次一張
 - Evidence:
   - GitHub check 2026-12-17: base=main 177e0ac, 11/11 green reported

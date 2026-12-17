@@ -1,0 +1,22 @@
+# mac-p2-copy
+
+- Status: **pending**
+- Priority: high
+- Repo: MathStatisticalAnalysis
+- Question: Mac P2 複本是否提供（lottolab.db 唯讀複本或 replay inventory）？
+- Options: `provide` 執行此子項, `defer` 暫緩
+- Recommendation: `provide` (recommendation is NOT owner approval)
+- Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
+- Decided at: -
+- Authorization scope: -
+- Confidence: reported
+- Owner action required: True
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
+- Next step: 提供複本後雲端跑 Batch1 回放
+- Evidence:
+  - Mac checklist prepared 2026-12-17
+  - split from mac-batch per owner 2026-12-17

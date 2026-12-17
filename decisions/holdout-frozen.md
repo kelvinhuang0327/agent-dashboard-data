@@ -5,10 +5,17 @@
 - Repo: MathStatisticalAnalysis
 - Question: 539/威力彩保留期更新或維持凍結？
 - Options: `freeze` 維持凍結, `update` 更新
-- Recommendation: `freeze`
+- Recommendation: `freeze` (recommendation is NOT owner approval)
 - Result: freeze
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: 2026-12-15T16:47:00+08:00
+- Authorization scope: 539/Power Lotto holdout, no update
+- Confidence: confirmed
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 未授權不得讀保留期
 - Evidence:
   - MSA PR #783 preregistration merged

@@ -5,10 +5,17 @@
 - Repo: MoneyMarketStrategies
 - Question: MoneyMarket .ai context 文件本機路徑如何處置？
 - Options: `redact` 移除/遮蔽路徑, `keep` 保留
-- Recommendation: `redact`
+- Recommendation: `redact` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: True
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 裁定後修改
 - Evidence:
   - noted Phase 17

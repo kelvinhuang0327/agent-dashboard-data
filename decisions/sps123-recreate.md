@@ -5,10 +5,17 @@
 - Repo: Stock-Prediction-System
 - Question: SPS #123 採 @dependabot recreate 或關閉人工升級？
 - Options: `recreate` recreate, `manual` 關閉人工升級
-- Recommendation: `recreate`
+- Recommendation: `recreate` (recommendation is NOT owner approval)
 - Result: recreate
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: 2026-12-17T10:33:25+08:00
+- Authorization scope: SPS #123 one recreate comment
+- Confidence: confirmed
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: recreate 尚未生效；見 sps123-next
 - Evidence:
   - https://github.com/kelvinhuang0327/Stock-Prediction-System/pull/123#issuecomment-7792955829

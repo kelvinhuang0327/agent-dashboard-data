@@ -5,10 +5,17 @@
 - Repo: wordgame
 - Question: wordgame repo 描述與 LICENSE 如何定案？
 - Options: `A-reserve` 描述 A+先保留權利, `other` 其他
-- Recommendation: `A-reserve`
+- Recommendation: `A-reserve` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: True
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: owner 在 About 修改描述並定 LICENSE
 - Evidence:
   - options sheet prepared 2026-12-16

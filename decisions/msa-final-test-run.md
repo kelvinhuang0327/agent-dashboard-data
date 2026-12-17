@@ -5,10 +5,17 @@
 - Repo: MathStatisticalAnalysis
 - Question: MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）
 - Options: `synthetic-only` 只放行合成 dry-run, `defer` 暫緩
-- Recommendation: `synthetic-only`
+- Recommendation: `synthetic-only` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: True
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 放行後只跑合成資料，不讀保留期
 - Evidence:
   - preregistration MSA #783

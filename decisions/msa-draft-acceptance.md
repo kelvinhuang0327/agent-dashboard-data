@@ -5,10 +5,17 @@
 - Repo: MathStatisticalAnalysis
 - Question: MSA draft #839、#840、#841、#846 驗收轉正？
 - Options: `accept` 驗收後轉正, `hold` 維持 draft
-- Recommendation: `accept`
+- Recommendation: `accept` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: True
 - Next step: 協調者驗收；#846 需真實資料驗收
 - Evidence:
   - GitHub open draft check 2026-12-17

@@ -5,10 +5,17 @@
 - Repo: -
 - Question: workflow patch 手動套用或補 GitHub App Workflows 權限？
 - Options: `manual` 手動套用, `app-permission` 補 App 權限, `defer` 暫緩
-- Recommendation: `app-permission`
+- Recommendation: `app-permission` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: True
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: owner 處理權限或手動套用
 - Evidence:
   - GitHub App lacks Workflows permission

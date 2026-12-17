@@ -1,0 +1,22 @@
+# mac-readonly-precheck
+
+- Status: **pending**
+- Priority: high
+- Repo: MathStatisticalAnalysis
+- Question: Mac 唯讀預檢是否執行（chain/排名/v2 預覽、空間與備份檢查，不寫入）？
+- Options: `precheck` 執行此子項, `defer` 暫緩
+- Recommendation: `precheck` (recommendation is NOT owner approval)
+- Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
+- Decided at: -
+- Authorization scope: -
+- Confidence: reported
+- Owner action required: True
+- Depends on: - | Blocks: mac-v2-write
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
+- Next step: owner 在 Mac 跑唯讀預檢並回報，寫入另行核准
+- Evidence:
+  - Mac checklist prepared 2026-12-17
+  - split from mac-batch per owner 2026-12-17

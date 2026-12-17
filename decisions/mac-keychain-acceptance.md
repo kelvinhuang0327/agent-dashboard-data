@@ -1,0 +1,22 @@
+# mac-keychain-acceptance
+
+- Status: **pending**
+- Priority: high
+- Repo: MathStatisticalAnalysis
+- Question: Mac Keychain 合成驗收是否執行（FP/Healthy make backup→inspect→restore drill）？
+- Options: `drill` 執行此子項, `defer` 暫緩
+- Recommendation: `drill` (recommendation is NOT owner approval)
+- Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
+- Decided at: -
+- Authorization scope: -
+- Confidence: reported
+- Owner action required: True
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
+- Next step: owner 在 Mac 實測並回報，passphrase 存密碼管理器+紙本
+- Evidence:
+  - Mac checklist prepared 2026-12-17
+  - split from mac-batch per owner 2026-12-17

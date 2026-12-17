@@ -1,0 +1,22 @@
+# mac-v2-write
+
+- Status: **pending**
+- Priority: high
+- Repo: MathStatisticalAnalysis
+- Question: Mac 正式寫入是否執行（85 組串接 execute、正式排名重算、大樂透 v2 按 y 寫入）？
+- Options: `write` 執行此子項, `defer` 暫緩
+- Recommendation: `write` (recommendation is NOT owner approval)
+- Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
+- Decided at: -
+- Authorization scope: -
+- Confidence: reported
+- Owner action required: True
+- Depends on: mac-readonly-precheck | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
+- Next step: 僅在預檢通過且 owner 逐項按 y 後執行
+- Evidence:
+  - Mac checklist prepared 2026-12-17
+  - split from mac-batch per owner 2026-12-17

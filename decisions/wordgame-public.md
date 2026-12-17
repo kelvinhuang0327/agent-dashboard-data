@@ -5,10 +5,17 @@
 - Repo: wordgame
 - Question: wordgame 維持 Public 或改 Private？
 - Options: `public` 維持 Public, `private` 改 Private
-- Recommendation: `public`
+- Recommendation: `public` (recommendation is NOT owner approval)
 - Result: public
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: 2026-12-10T16:41:00+08:00
+- Authorization scope: wordgame visibility
+- Confidence: confirmed
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 不要反覆確認
 - Evidence:
   - owner ruling 2026-12-10

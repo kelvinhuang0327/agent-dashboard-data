@@ -5,10 +5,17 @@
 - Repo: -
 - Question: Betting-pool 是否納入七專案優化？
 - Options: `remove` 移除, `include` 納入
-- Recommendation: `remove`
+- Recommendation: `remove` (recommendation is NOT owner approval)
 - Result: remove
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: 2026-12-10T10:47:00+08:00
+- Authorization scope: seven-repo optimization scope
+- Confidence: confirmed
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 不得自行加回
 - Evidence:
   - owner ruling 2026-12-10

@@ -5,10 +5,17 @@
 - Repo: MathStatisticalAnalysis
 - Question: MSA #842、#843 全綠但 behind，是否 update branch 重跑全綠後合併？
 - Options: `update-merge` update 重跑後合併, `wait` 等支線
-- Recommendation: `update-merge`
+- Recommendation: `update-merge` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: True
+- Depends on: msa-844-845-merge | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: True
 - Next step: update 後 checks 全綠才合併
 - Evidence:
   - GitHub check 2026-12-17: base d51d27c, main 177e0ac

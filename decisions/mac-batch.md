@@ -1,14 +1,21 @@
 # mac-batch
 
-- Status: **pending**
+- Status: **superseded**
 - Priority: high
 - Repo: MathStatisticalAnalysis
 - Question: Mac 批次是否一次執行（chain/排名/v2 寫入/P2 複本/Keychain 實測）？
 - Options: `run` 一次批次執行, `defer` 暫緩
-- Recommendation: `run`
-- Result: -
-- Decided at: -
-- Owner action required: True
-- Next step: owner 在 Mac 依清單執行並回報
+- Recommendation: `run` (recommendation is NOT owner approval)
+- Result: split-into-4
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
+- Decided at: 2026-12-17T13:05:00+08:00
+- Authorization scope: Mac batch split into 4 separately-approved items
+- Confidence: confirmed
+- Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
+- Next step: 改看 mac-readonly-precheck / mac-v2-write / mac-p2-copy / mac-keychain-acceptance，分別核准
 - Evidence:
   - Mac checklist prepared 2026-12-17

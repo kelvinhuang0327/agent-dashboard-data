@@ -1,159 +1,297 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "dashboard",
-  "type": "object",
-  "required": [
-    "schema_version",
-    "updated_at",
-    "source",
-    "repos",
-    "blocked",
-    "pending_decisions",
-    "decisions",
-    "decisions_summary"
-  ],
-  "properties": {
-    "schema_version": {
-      "type": "integer",
-      "minimum": 2
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "dashboard v2.1",
+ "type": "object",
+ "required": [
+  "schema_version",
+  "updated_at",
+  "source",
+  "repos",
+  "blocked",
+  "pending_decisions",
+  "decisions",
+  "decisions_summary",
+  "schema_revision",
+  "stale_at",
+  "must_recheck_live",
+  "reconciliation",
+  "progress"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "integer",
+   "minimum": 2
+  },
+  "updated_at": {
+   "type": "string"
+  },
+  "source": {
+   "type": "string"
+  },
+  "repos": {
+   "type": "array"
+  },
+  "blocked": {
+   "type": "array"
+  },
+  "pending_decisions": {
+   "type": "array"
+  },
+  "decisions_summary": {
+   "type": "object",
+   "required": [
+    "decided",
+    "pending",
+    "pending_acceptance",
+    "total",
+    "superseded",
+    "owner_action_required"
+   ],
+   "properties": {
+    "decided": {
+     "type": "integer"
     },
-    "updated_at": {
+    "pending": {
+     "type": "integer"
+    },
+    "pending_acceptance": {
+     "type": "integer"
+    },
+    "total": {
+     "type": "integer"
+    }
+   }
+  },
+  "decisions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "question",
+     "options",
+     "recommendation",
+     "status",
+     "result",
+     "decided_at",
+     "evidence",
+     "priority",
+     "owner_action_required",
+     "next_step",
+     "repo",
+     "decision_file",
+     "decided_by",
+     "recorded_by",
+     "model",
+     "authorization_scope",
+     "supersedes",
+     "superseded_by",
+     "confidence",
+     "depends_on",
+     "blocks",
+     "claimed_by",
+     "claim_expires_at",
+     "review_after",
+     "must_recheck_live"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+     },
+     "question": {
       "type": "string"
-    },
-    "source": {
-      "type": "string"
-    },
-    "repos": {
-      "type": "array"
-    },
-    "blocked": {
-      "type": "array"
-    },
-    "pending_decisions": {
-      "type": "array"
-    },
-    "decisions_summary": {
-      "type": "object",
-      "required": [
-        "decided",
-        "pending",
-        "pending_acceptance",
-        "total"
-      ],
-      "properties": {
-        "decided": {
-          "type": "integer"
+     },
+     "options": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "label"
+       ],
+       "properties": {
+        "id": {
+         "type": "string"
         },
-        "pending": {
-          "type": "integer"
-        },
-        "pending_acceptance": {
-          "type": "integer"
-        },
-        "total": {
-          "type": "integer"
+        "label": {
+         "type": "string"
         }
+       }
       }
-    },
-    "decisions": {
+     },
+     "recommendation": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "decided",
+       "pending",
+       "pending_acceptance",
+       "blocked",
+       "superseded"
+      ]
+     },
+     "result": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "decided_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "evidence": {
       "type": "array",
       "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "question",
-          "options",
-          "recommendation",
-          "status",
-          "result",
-          "decided_at",
-          "evidence",
-          "priority",
-          "owner_action_required",
-          "next_step",
-          "repo",
-          "decision_file"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z0-9-]+$"
-          },
-          "question": {
-            "type": "string"
-          },
-          "options": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "object",
-              "required": [
-                "id",
-                "label"
-              ],
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "recommendation": {
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "decided",
-              "pending",
-              "pending_acceptance",
-              "blocked"
-            ]
-          },
-          "result": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "decided_at": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "evidence": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "priority": {
-            "enum": [
-              "high",
-              "medium",
-              "low"
-            ]
-          },
-          "owner_action_required": {
-            "type": "boolean"
-          },
-          "next_step": {
-            "type": "string"
-          },
-          "repo": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "decision_file": {
-            "type": "string"
-          }
-        }
+       "type": "string"
       }
+     },
+     "priority": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ]
+     },
+     "owner_action_required": {
+      "type": "boolean"
+     },
+     "next_step": {
+      "type": "string"
+     },
+     "repo": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "decision_file": {
+      "type": "string"
+     },
+     "decided_by": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "recorded_by": {
+      "type": "string"
+     },
+     "model": {
+      "type": "string"
+     },
+     "authorization_scope": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "supersedes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "superseded_by": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "confidence": {
+      "enum": [
+       "confirmed",
+       "reported",
+       "unverified"
+      ]
+     },
+     "depends_on": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "blocks": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "claimed_by": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "claim_expires_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "review_after": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "must_recheck_live": {
+      "type": "boolean"
+     }
     }
+   }
+  },
+  "schema_revision": {
+   "const": "2.1"
+  },
+  "stale_at": {
+   "type": "string"
+  },
+  "must_recheck_live": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "reconciliation": {
+   "type": "string"
+  },
+  "progress": {
+   "type": "object",
+   "required": [
+    "metrics"
+   ],
+   "properties": {
+    "metrics": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "id",
+       "label",
+       "percent",
+       "definition",
+       "source",
+       "as_of",
+       "confidence"
+      ],
+      "properties": {
+       "confidence": {
+        "enum": [
+         "confirmed",
+         "reported",
+         "unverified"
+        ]
+       }
+      }
+     }
+    }
+   }
   }
+ }
 }

@@ -5,10 +5,17 @@
 - Repo: -
 - Question: SPS/IN CI patch 是否在確認 branch protection 後套用？
 - Options: `apply` 確認後套用, `defer` 暫緩
-- Recommendation: `apply`
+- Recommendation: `apply` (recommendation is NOT owner approval)
 - Result: -
+- Decided by: - | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: -
+- Authorization scope: -
+- Confidence: reported
 - Owner action required: True
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: owner 確認 branch protection
 - Evidence:
   - estimated SPS weekly save 96-120 min, IN ~35 min (inferred)

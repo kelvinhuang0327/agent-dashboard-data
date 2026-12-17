@@ -5,10 +5,17 @@
 - Repo: Stock-Prediction-System
 - Question: SPS effect override 或略過等 Prisma 放寬？
 - Options: `skip` 略過, `override` override
-- Recommendation: `skip`
+- Recommendation: `skip` (recommendation is NOT owner approval)
 - Result: skip
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: 2026-12-15T16:53:00+08:00
+- Authorization scope: SPS effect override only, wait Prisma
+- Confidence: confirmed
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 勿再提議 override
 - Evidence:
   - owner ruling 2026-12-15

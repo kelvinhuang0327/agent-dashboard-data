@@ -1,0 +1,15 @@
+# Owner: copy to .github/workflows/consistency.yml manually
+# (agent has no Workflows permission; this file is only a template)
+name: consistency
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install jsonschema
+      - run: python3 tools/generate.py --check
+      - run: |
+          python3 -c "import json,jsonschema; jsonschema.validate(json.load(open('data/dashboard.json')), json.load(open('schema/dashboard.schema.json')))"

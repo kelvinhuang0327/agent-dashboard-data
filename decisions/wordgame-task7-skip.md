@@ -5,10 +5,17 @@
 - Repo: wordgame
 - Question: wordgame 任務 7（W9-W12）續行或略過？
 - Options: `skip` 略過, `continue` 續行
-- Recommendation: `skip`
+- Recommendation: `skip` (recommendation is NOT owner approval)
 - Result: skip
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: 2026-12-16T22:36:00+08:00
+- Authorization scope: wordgame W9-W12 this batch only
+- Confidence: confirmed
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 本批不計入完成分母
 - Evidence:
   - owner ruling 2026-12-16

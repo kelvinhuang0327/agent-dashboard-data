@@ -5,10 +5,17 @@
 - Repo: -
 - Question: 合併閘門採 A（behind=0+最新 main 全綠串行）或 B（merge queue）？
 - Options: `A` 閘門 A, `B` merge queue
-- Recommendation: `A`
+- Recommendation: `A` (recommendation is NOT owner approval)
 - Result: A
+- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
 - Decided at: 2026-12-17T11:24:47+08:00
+- Authorization scope: all repos, every merge
+- Confidence: confirmed
 - Owner action required: False
+- Depends on: - | Blocks: -
+- Claimed by: - (expires -)
+- Review after: -
+- Must recheck live before acting: False
 - Next step: 所有合併依閘門 A 執行
 - Evidence:
   - owner ruling in chat 2026-12-17
