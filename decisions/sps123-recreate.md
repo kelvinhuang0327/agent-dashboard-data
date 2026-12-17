@@ -1,22 +1,40 @@
 # sps123-recreate
 
-- Status: **decided**
-- Priority: high
-- Repo: Stock-Prediction-System
-- Question: SPS #123 採 @dependabot recreate 或關閉人工升級？
-- Options: `recreate` recreate, `manual` 關閉人工升級
-- Recommendation: `recreate` (recommendation is NOT owner approval)
-- Result: recreate
-- Decided by: owner (Kelvin) | Recorded by: Muse (小黃) | Model: unknown
-- Decided at: 2026-12-17T10:33:25+08:00
-- Authorization scope: SPS #123 one recreate comment
-- Confidence: confirmed
-- Owner action required: False
-- Depends on: - | Blocks: -
-- Claimed by: - (expires -)
-- Review after: -
-- Must recheck live before acting: False
-- Next step: recreate 尚未生效；見 sps123-next
-- Evidence:
-  - https://github.com/kelvinhuang0327/Stock-Prediction-System/pull/123#issuecomment-7792955829
-  - checks 2 success/7 failure at 2026-12-17 check
+v2.2 · 2026-12-17T13:05:31+08:00 · 自 **2026-12-17T14:05:31+08:00** 起過期（含）
+
+`data/dashboard.json` SHA-256: `dad27264ed2de9ee610e39df1d2399a65b47b2e0f70bff9ee2058d80699583d2`
+
+唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
+
+- `status`: decided
+- `priority`: high
+- `repo`: Stock-Prediction-System
+- `target_repos`: kelvinhuang0327/Stock-Prediction-System
+- `question`: SPS #123 採 &#64;dependabot recreate 或關閉人工升級？
+- `options`: recreate: recreate, manual: 關閉人工升級
+- `recommendation`: recreate
+- `option_actions`: {"manual": "needs&#95;review", "recreate": "needs&#95;review"}
+- `result`: recreate
+- `owner_action_required`: False
+- `decided_by`: owner (Kelvin)
+- `decider_model`: unknown
+- `recorded_by`: Muse (小黃)
+- `recorder_model`: unknown
+- `model`: unknown
+- `decided_at`: 2026-12-17T10:33:25+08:00
+- `authorization_scope`: SPS #123 one recreate comment
+- `confidence`: confirmed
+- `depends_on`: —
+- `blocks`: —
+- `supersedes`: —
+- `superseded_by`: —
+- `claimed_by`: —
+- `claim_expires_at`: —
+- `review_after`: —
+- `must_recheck_live`: False
+- `next_step`: recreate 尚未生效；見 sps123-next
+
+## Evidence
+
+- https://github.com/kelvinhuang0327/Stock-Prediction-System/pull/123#issuecomment-7792955829
+- checks 2 success/7 failure at 2026-12-17 check

@@ -1,265 +1,85 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "dashboard v2.1",
+ "title": "Shared decisions dashboard v2.2 (v2.1 read compatibility)",
+ "description": "Structural checks; tools/validate.py enforces cross-record semantics. Neither validates approval authenticity, execution, freshness now, or live GitHub status.",
  "type": "object",
  "required": [
   "schema_version",
+  "schema_revision",
   "updated_at",
+  "stale_at",
   "source",
+  "owner",
   "repos",
   "blocked",
-  "pending_decisions",
-  "decisions",
-  "decisions_summary",
-  "schema_revision",
-  "stale_at",
   "must_recheck_live",
   "reconciliation",
-  "progress"
+  "progress",
+  "merge_gate",
+  "decisions",
+  "pending_decisions",
+  "decisions_summary"
  ],
  "properties": {
   "schema_version": {
-   "type": "integer",
-   "minimum": 2
+   "const": 2
+  },
+  "schema_revision": {
+   "enum": [
+    "2.1",
+    "2.2"
+   ]
   },
   "updated_at": {
-   "type": "string"
+   "$ref": "#/$defs/stamp"
+  },
+  "stale_at": {
+   "$ref": "#/$defs/stamp"
   },
   "source": {
-   "type": "string"
+   "$ref": "#/$defs/text"
+  },
+  "owner": {
+   "$ref": "#/$defs/name"
   },
   "repos": {
-   "type": "array"
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/repo"
+   },
+   "minItems": 1
   },
   "blocked": {
-   "type": "array"
-  },
-  "pending_decisions": {
-   "type": "array"
-  },
-  "decisions_summary": {
-   "type": "object",
-   "required": [
-    "decided",
-    "pending",
-    "pending_acceptance",
-    "total",
-    "superseded",
-    "owner_action_required"
-   ],
-   "properties": {
-    "decided": {
-     "type": "integer"
-    },
-    "pending": {
-     "type": "integer"
-    },
-    "pending_acceptance": {
-     "type": "integer"
-    },
-    "total": {
-     "type": "integer"
-    }
-   }
-  },
-  "decisions": {
    "type": "array",
    "items": {
     "type": "object",
     "required": [
-     "id",
-     "question",
-     "options",
-     "recommendation",
-     "status",
-     "result",
-     "decided_at",
-     "evidence",
-     "priority",
-     "owner_action_required",
-     "next_step",
-     "repo",
-     "decision_file",
-     "decided_by",
-     "recorded_by",
-     "model",
-     "authorization_scope",
-     "supersedes",
-     "superseded_by",
-     "confidence",
-     "depends_on",
-     "blocks",
-     "claimed_by",
-     "claim_expires_at",
-     "review_after",
-     "must_recheck_live"
+     "item",
+     "next"
     ],
     "properties": {
-     "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9-]+$"
+     "item": {
+      "$ref": "#/$defs/text"
      },
-     "question": {
-      "type": "string"
+     "next": {
+      "$ref": "#/$defs/text"
      },
-     "options": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-       "type": "object",
-       "required": [
-        "id",
-        "label"
-       ],
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "label": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "recommendation": {
-      "type": "string"
-     },
-     "status": {
-      "enum": [
-       "decided",
-       "pending",
-       "pending_acceptance",
-       "blocked",
-       "superseded"
-      ]
-     },
-     "result": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "decided_at": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "evidence": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "priority": {
-      "enum": [
-       "high",
-       "medium",
-       "low"
-      ]
-     },
-     "owner_action_required": {
-      "type": "boolean"
-     },
-     "next_step": {
-      "type": "string"
-     },
-     "repo": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "decision_file": {
-      "type": "string"
-     },
-     "decided_by": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "recorded_by": {
-      "type": "string"
-     },
-     "model": {
-      "type": "string"
-     },
-     "authorization_scope": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "supersedes": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "superseded_by": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "confidence": {
-      "enum": [
-       "confirmed",
-       "reported",
-       "unverified"
-      ]
-     },
-     "depends_on": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "blocks": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "claimed_by": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "claim_expires_at": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "review_after": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "must_recheck_live": {
-      "type": "boolean"
+     "decision_ids": {
+      "$ref": "#/$defs/refs"
      }
     }
    }
   },
-  "schema_revision": {
-   "const": "2.1"
-  },
-  "stale_at": {
-   "type": "string"
-  },
   "must_recheck_live": {
    "type": "array",
    "items": {
-    "type": "string"
-   }
+    "$ref": "#/$defs/text"
+   },
+   "minItems": 1,
+   "uniqueItems": true
   },
   "reconciliation": {
-   "type": "string"
+   "$ref": "#/$defs/text"
   },
   "progress": {
    "type": "object",
@@ -270,23 +90,639 @@
     "metrics": {
      "type": "array",
      "items": {
-      "type": "object",
+      "$ref": "#/$defs/metric"
+     },
+     "minItems": 1
+    }
+   }
+  },
+  "merge_gate": {
+   "$ref": "#/$defs/text"
+  },
+  "decisions": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/decision"
+   },
+   "minItems": 1
+  },
+  "pending_decisions": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/pending"
+   }
+  },
+  "decisions_summary": {
+   "$ref": "#/$defs/summary"
+  }
+ },
+ "$defs": {
+  "text": {
+   "type": "string",
+   "pattern": "\\S"
+  },
+  "stamp": {
+   "type": "string",
+   "format": "date-time"
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{0,99}$"
+  },
+  "name": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+  },
+  "confidence": {
+   "enum": [
+    "confirmed",
+    "reported",
+    "unverified"
+   ]
+  },
+  "refs": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/id"
+   },
+   "uniqueItems": true
+  },
+  "status": {
+   "enum": [
+    "pending",
+    "pending_acceptance",
+    "blocked",
+    "decided",
+    "superseded"
+   ]
+  },
+  "priority": {
+   "enum": [
+    "high",
+    "medium",
+    "low"
+   ]
+  },
+  "pr": {
+   "type": "object",
+   "required": [
+    "number",
+    "title",
+    "draft",
+    "url"
+   ],
+   "properties": {
+    "number": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "title": {
+     "$ref": "#/$defs/text"
+    },
+    "draft": {
+     "type": "boolean"
+    },
+    "url": {
+     "$ref": "#/$defs/text"
+    }
+   }
+  },
+  "repo": {
+   "type": "object",
+   "required": [
+    "name",
+    "url",
+    "open_prs"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/name"
+    },
+    "url": {
+     "$ref": "#/$defs/text"
+    },
+    "open_prs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/pr"
+     }
+    }
+   }
+  },
+  "metric": {
+   "type": "object",
+   "required": [
+    "id",
+    "label",
+    "done",
+    "total",
+    "percent",
+    "definition",
+    "source",
+    "as_of",
+    "confidence"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "label": {
+     "$ref": "#/$defs/text"
+    },
+    "done": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "total": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 1
+    },
+    "percent": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "definition": {
+     "$ref": "#/$defs/text"
+    },
+    "source": {
+     "$ref": "#/$defs/text"
+    },
+    "as_of": {
+     "type": "string",
+     "format": "date"
+    },
+    "confidence": {
+     "$ref": "#/$defs/confidence"
+    }
+   }
+  },
+  "summary": {
+   "type": "object",
+   "required": [
+    "pending",
+    "pending_acceptance",
+    "blocked",
+    "decided",
+    "superseded",
+    "total",
+    "owner_action_required"
+   ],
+   "properties": {
+    "pending": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "pending_acceptance": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "blocked": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "decided": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "superseded": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "total": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "owner_action_required": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "option": {
+   "type": "object",
+   "required": [
+    "id",
+    "label"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/name"
+    },
+    "label": {
+     "$ref": "#/$defs/text"
+    }
+   }
+  },
+  "requires": {
+   "type": "object",
+   "required": [
+    "decision_id",
+    "result",
+    "receipt_kind"
+   ],
+   "properties": {
+    "decision_id": {
+     "$ref": "#/$defs/id"
+    },
+    "result": {
+     "$ref": "#/$defs/name"
+    },
+    "receipt_kind": {
+     "$ref": "#/$defs/text"
+    }
+   }
+  },
+  "pending": {
+   "type": "object",
+   "required": [
+    "id",
+    "question",
+    "recommendation",
+    "priority",
+    "owner_action_required",
+    "status"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "question": {
+     "$ref": "#/$defs/text"
+    },
+    "recommendation": {
+     "$ref": "#/$defs/name"
+    },
+    "priority": {
+     "$ref": "#/$defs/priority"
+    },
+    "owner_action_required": {
+     "type": "boolean"
+    },
+    "status": {
+     "$ref": "#/$defs/status"
+    }
+   }
+  },
+  "decision": {
+   "type": "object",
+   "required": [
+    "id",
+    "question",
+    "recommendation",
+    "priority",
+    "owner_action_required",
+    "status",
+    "options",
+    "result",
+    "decided_at",
+    "evidence",
+    "next_step",
+    "repo",
+    "decision_file",
+    "decided_by",
+    "recorded_by",
+    "model",
+    "authorization_scope",
+    "supersedes",
+    "superseded_by",
+    "confidence",
+    "depends_on",
+    "blocks",
+    "claimed_by",
+    "claim_expires_at",
+    "review_after",
+    "must_recheck_live"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "question": {
+     "$ref": "#/$defs/text"
+    },
+    "recommendation": {
+     "$ref": "#/$defs/name"
+    },
+    "priority": {
+     "$ref": "#/$defs/priority"
+    },
+    "owner_action_required": {
+     "type": "boolean"
+    },
+    "status": {
+     "$ref": "#/$defs/status"
+    },
+    "options": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/option"
+     },
+     "minItems": 1
+    },
+    "result": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+    },
+    "decided_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "evidence": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     }
+    },
+    "next_step": {
+     "$ref": "#/$defs/text"
+    },
+    "repo": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+    },
+    "decision_file": {
+     "type": "string",
+     "pattern": "^decisions/[a-z0-9][a-z0-9-]{0,99}\\.md$"
+    },
+    "decided_by": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "\\S"
+    },
+    "recorded_by": {
+     "$ref": "#/$defs/text"
+    },
+    "model": {
+     "$ref": "#/$defs/text"
+    },
+    "authorization_scope": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "\\S"
+    },
+    "supersedes": {
+     "$ref": "#/$defs/refs"
+    },
+    "superseded_by": {
+     "$ref": "#/$defs/refs"
+    },
+    "confidence": {
+     "$ref": "#/$defs/confidence"
+    },
+    "depends_on": {
+     "$ref": "#/$defs/refs"
+    },
+    "blocks": {
+     "$ref": "#/$defs/refs"
+    },
+    "claimed_by": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "\\S"
+    },
+    "claim_expires_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "review_after": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "must_recheck_live": {
+     "type": "boolean"
+    },
+    "target_repos": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/)?[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$"
+     },
+     "uniqueItems": true
+    },
+    "option_actions": {
+     "type": "object",
+     "additionalProperties": {
+      "$ref": "#/$defs/text"
+     }
+    },
+    "approval": {
+     "type": [
+      "object",
+      "null"
+     ],
+     "required": [
+      "authority",
+      "status",
+      "decision_id",
+      "result",
+      "action",
+      "scope_sha256",
+      "approved_at",
+      "expires_at"
+     ],
+     "properties": {
+      "authority": {
+       "const": "owner"
+      },
+      "status": {
+       "enum": [
+        "approved",
+        "revoked"
+       ]
+      },
+      "decision_id": {
+       "$ref": "#/$defs/id"
+      },
+      "result": {
+       "$ref": "#/$defs/name"
+      },
+      "action": {
+       "$ref": "#/$defs/text"
+      },
+      "scope_sha256": {
+       "type": "string",
+       "pattern": "^[a-f0-9]{64}$"
+      },
+      "approved_at": {
+       "$ref": "#/$defs/stamp"
+      },
+      "expires_at": {
+       "$ref": "#/$defs/stamp"
+      }
+     },
+     "additionalProperties": false
+    },
+    "requires": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/requires"
+     },
+     "uniqueItems": true
+    },
+    "decider_model": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "\\S"
+    },
+    "recorder_model": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "\\S"
+    },
+    "live_checks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/name"
+     },
+     "minItems": 1,
+     "uniqueItems": true
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "decided"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "result": {
+        "$ref": "#/$defs/name"
+       },
+       "decided_by": {
+        "$ref": "#/$defs/text"
+       },
+       "authorization_scope": {
+        "$ref": "#/$defs/text"
+       },
+       "decided_at": {
+        "$ref": "#/$defs/stamp"
+       },
+       "owner_action_required": {
+        "const": false
+       },
+       "evidence": {
+        "minItems": 1
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "enum": [
+         "pending",
+         "blocked",
+         "pending_acceptance"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "result": {
+        "type": "null"
+       },
+       "decided_at": {
+        "type": "null"
+       },
+       "decided_by": {
+        "type": "null"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "claimed_by": {
+        "type": "null"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "claim_expires_at": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "claim_expires_at": {
+        "$ref": "#/$defs/stamp"
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "if": {
+  "properties": {
+   "schema_revision": {
+    "const": "2.2"
+   }
+  }
+ },
+ "then": {
+  "properties": {
+   "decisions": {
+    "items": {
+     "required": [
+      "approval"
+     ],
+     "if": {
+      "properties": {
+       "approval": {
+        "type": "object"
+       }
+      }
+     },
+     "then": {
       "required": [
-       "id",
-       "label",
-       "percent",
-       "definition",
-       "source",
-       "as_of",
-       "confidence"
+       "option_actions",
+       "target_repos"
       ],
       "properties": {
-       "confidence": {
-        "enum": [
-         "confirmed",
-         "reported",
-         "unverified"
-        ]
+       "target_repos": {
+        "minItems": 1
        }
       }
      }

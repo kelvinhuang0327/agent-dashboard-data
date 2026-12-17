@@ -1,0 +1,669 @@
+{
+ "view": "owner",
+ "read_only": true,
+ "data_sha256": "dad27264ed2de9ee610e39df1d2399a65b47b2e0f70bff9ee2058d80699583d2",
+ "schema_revision": "2.2",
+ "updated_at": "2026-12-17T13:05:31+08:00",
+ "stale_at": "2026-12-17T14:05:31+08:00",
+ "must_recheck_live": [
+  "open PR list",
+  "checks",
+  "behind/ahead vs main",
+  "mergeable state"
+ ],
+ "count": 14,
+ "decisions": [
+  {
+   "id": "msa-844-845-merge",
+   "question": "MSA #844 與 #845 更動重疊，是否在解決衝突、逐張重查後串行合併？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "head",
+    "base",
+    "required_checks",
+    "review",
+    "mergeable",
+    "behind"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "merge",
+     "label": "串行合併"
+    },
+    {
+     "id": "wait",
+     "label": "等支線"
+    }
+   ],
+   "recommendation": "wait",
+   "decision_file": "decisions/msa-844-845-merge.md",
+   "next_step": "先驗 #844；#845 待新 main 上處理衝突、另核對 head、審查與所有必要檢查。不得用第一張的授權或綠燈替代第二張。",
+   "depends_on": [],
+   "blocks": [
+    "msa-842-843-update"
+   ],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "merge": "pr_merge",
+    "wait": "defer"
+   }
+  },
+  {
+   "id": "msa-842-843-update",
+   "question": "MSA #842、#843 是否逐張更新分支，再依最新 main 分開審核合併？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "head",
+    "base",
+    "required_checks",
+    "review",
+    "mergeable",
+    "behind"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "update-merge",
+     "label": "update 重跑後合併"
+    },
+    {
+     "id": "wait",
+     "label": "等支線"
+    }
+   ],
+   "recommendation": "update-merge",
+   "decision_file": "decisions/msa-842-843-update.md",
+   "next_step": "待上游收據；每次改 head 需重新驗證並取得相符授權，更新分支不等於核准合併。",
+   "depends_on": [
+    "msa-844-845-merge"
+   ],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "requires": [
+    {
+     "decision_id": "msa-844-845-merge",
+     "result": "merge",
+     "receipt_kind": "serial_merge_verified"
+    }
+   ],
+   "option_actions": {
+    "update-merge": "needs_review",
+    "wait": "defer"
+   }
+  },
+  {
+   "id": "mac-readonly-precheck",
+   "question": "Mac 唯讀預檢是否執行（chain/排名/v2 預覽、空間與備份檢查，不寫入）？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "precheck",
+     "label": "執行此子項"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "precheck",
+   "decision_file": "decisions/mac-readonly-precheck.md",
+   "next_step": "owner 在 Mac 跑唯讀預檢並回報，寫入另行核准",
+   "depends_on": [],
+   "blocks": [
+    "mac-chain-execute",
+    "mac-ranking-recalc",
+    "mac-lotto-v2-write"
+   ],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "precheck": "mac_precheck",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "mac-chain-execute",
+   "question": "MSA：是否執行 85 組正式串接？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "write",
+     "label": "僅執行已核對的串接"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/mac-chain-execute.md",
+   "next_step": "唯讀核對既有 85 組收據；已執行或無法確認時不得重跑。僅在確認缺口、指定範圍並取得本項授權後才可執行。",
+   "depends_on": [
+    "mac-readonly-precheck"
+   ],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "unverified",
+   "requires": [
+    {
+     "decision_id": "mac-readonly-precheck",
+     "result": "precheck",
+     "receipt_kind": "precheck_passed"
+    }
+   ],
+   "option_actions": {
+    "write": "mac_write",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "mac-ranking-recalc",
+   "question": "MSA：是否對已核對的串接結果重算正式排名？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "write",
+     "label": "僅重算指定排名"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/mac-ranking-recalc.md",
+   "next_step": "須核對串接結果、排名預覽、備份及本項授權；不能藉此重跑串接或寫入 v2。",
+   "depends_on": [
+    "mac-readonly-precheck"
+   ],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "unverified",
+   "requires": [
+    {
+     "decision_id": "mac-readonly-precheck",
+     "result": "precheck",
+     "receipt_kind": "precheck_passed"
+    }
+   ],
+   "option_actions": {
+    "write": "mac_write",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "mac-lotto-v2-write",
+   "question": "MSA：是否將大樂透 v2 寫入指定暫存庫？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "write",
+     "label": "僅寫指定暫存庫"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/mac-lotto-v2-write.md",
+   "next_step": "核對排名、v2 預覽及暫存庫指紋；本項須另核准並由 Owner 親自確認 y，不碰正式庫。",
+   "depends_on": [
+    "mac-readonly-precheck"
+   ],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "unverified",
+   "requires": [
+    {
+     "decision_id": "mac-readonly-precheck",
+     "result": "precheck",
+     "receipt_kind": "precheck_passed"
+    }
+   ],
+   "option_actions": {
+    "write": "mac_write",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "mac-p2-inventory",
+   "question": "MSA P2：是否只在 Mac 產生本機唯讀清單？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "inventory",
+     "label": "僅盤點"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/mac-p2-inventory.md",
+   "next_step": "先核定允許列出的欄位。不搬移、不上傳資料庫、不回放。",
+   "depends_on": [],
+   "blocks": [
+    "mac-p2-copy-view"
+   ],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "unverified",
+   "requires": [],
+   "option_actions": {
+    "inventory": "mac_inventory",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "mac-p2-copy-view",
+   "question": "MSA P2：是否建立指定範圍的唯讀複本或檢視？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "copy_view",
+     "label": "僅建立核定範圍的複本或檢視"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/mac-p2-copy-view.md",
+   "next_step": "先驗清單。另核對資料最小化、目的地、可讀對象及期限；未逐項明確核准不得傳輸，亦不得回放。",
+   "depends_on": [
+    "mac-p2-inventory"
+   ],
+   "blocks": [
+    "mac-p2-execute"
+   ],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "unverified",
+   "requires": [
+    {
+     "decision_id": "mac-p2-inventory",
+     "result": "inventory",
+     "receipt_kind": "inventory_verified"
+    }
+   ],
+   "option_actions": {
+    "copy_view": "mac_copy",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "mac-p2-execute",
+   "question": "MSA P2：是否只對已核定的唯讀複本執行 Batch1 回放？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "MathStatisticalAnalysis",
+   "target_repos": [
+    "kelvinhuang0327/MathStatisticalAnalysis"
+   ],
+   "options": [
+    {
+     "id": "replay",
+     "label": "僅限核准的 Batch1"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/mac-p2-execute.md",
+   "next_step": "驗證唯讀複本、指紋與執行環境後另核准回放。不回寫原庫，不延伸至其他批次。",
+   "depends_on": [
+    "mac-p2-copy-view"
+   ],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "unverified",
+   "requires": [
+    {
+     "decision_id": "mac-p2-copy-view",
+     "result": "copy_view",
+     "receipt_kind": "copy_verified"
+    }
+   ],
+   "option_actions": {
+    "replay": "mac_replay",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "mac-fp-keychain",
+   "question": "FamilyPlatform：是否在 Mac 單獨進行合成資料 Keychain 復原演練？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "FamilyPlatform",
+   "target_repos": [
+    "kelvinhuang0327/FamilyPlatform"
+   ],
+   "options": [
+    {
+     "id": "drill",
+     "label": "僅演練合成備份"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/mac-fp-keychain.md",
+   "next_step": "只使用隔離測試金鑰及合成資料建立、檢查、還原並比對。不得存取真實備份或公開金鑰。",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "unverified",
+   "requires": [],
+   "option_actions": {
+    "drill": "mac_drill",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "mac-healthy-keychain",
+   "question": "Healthy：是否在 Mac 單獨進行合成資料 Keychain 復原演練？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "capacity",
+    "lease",
+    "source_fingerprint",
+    "destination"
+   ],
+   "owner_action_required": true,
+   "repo": "Healthy",
+   "target_repos": [
+    "kelvinhuang0327/Healthy"
+   ],
+   "options": [
+    {
+     "id": "drill",
+     "label": "僅演練合成備份"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/mac-healthy-keychain.md",
+   "next_step": "只使用隔離測試金鑰及合成資料建立、檢查、還原並比對。不得存取真實備份或公開金鑰。",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "unverified",
+   "requires": [],
+   "option_actions": {
+    "drill": "mac_drill",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "ci-patch-branch-protection",
+   "question": "SPS/IN CI patch 是否在確認 branch protection 後套用？",
+   "status": "pending",
+   "priority": "medium",
+   "live_checks": [
+    "head",
+    "base",
+    "required_checks",
+    "review",
+    "mergeable",
+    "behind"
+   ],
+   "owner_action_required": true,
+   "repo": null,
+   "target_repos": [
+    "kelvinhuang0327/Stock-Prediction-System",
+    "kelvinhuang0327/InnovativeNovels"
+   ],
+   "options": [
+    {
+     "id": "apply",
+     "label": "確認後套用"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "apply",
+   "decision_file": "decisions/ci-patch-branch-protection.md",
+   "next_step": "owner 確認 branch protection",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "apply": "needs_review",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "workflow-patches",
+   "question": "workflow patch 手動套用或補 GitHub App Workflows 權限？",
+   "status": "pending",
+   "priority": "medium",
+   "live_checks": [
+    "head",
+    "base",
+    "required_checks",
+    "review",
+    "mergeable",
+    "behind"
+   ],
+   "owner_action_required": true,
+   "repo": null,
+   "target_repos": [],
+   "options": [
+    {
+     "id": "manual",
+     "label": "手動套用"
+    },
+    {
+     "id": "app-permission",
+     "label": "補 App 權限"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩"
+    }
+   ],
+   "recommendation": "app-permission",
+   "decision_file": "decisions/workflow-patches.md",
+   "next_step": "owner 處理權限或手動套用",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "manual": "needs_review",
+    "app-permission": "needs_review",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "moneymarket-ai-path",
+   "question": "MoneyMarket .ai context 文件本機路徑如何處置？",
+   "status": "pending",
+   "priority": "low",
+   "live_checks": [
+    "target",
+    "scope",
+    "source_fingerprint"
+   ],
+   "owner_action_required": true,
+   "repo": "MoneyMarketStrategies",
+   "target_repos": [
+    "kelvinhuang0327/MoneyMarketStrategies"
+   ],
+   "options": [
+    {
+     "id": "redact",
+     "label": "移除/遮蔽路徑"
+    },
+    {
+     "id": "keep",
+     "label": "保留"
+    }
+   ],
+   "recommendation": "redact",
+   "decision_file": "decisions/moneymarket-ai-path.md",
+   "next_step": "裁定後修改",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "redact": "needs_review",
+    "keep": "needs_review"
+   }
+  }
+ ]
+}
