@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-17T12:53:43+08:00",
+  "source": "GitHub connector list_pull_requests (open) + handoff reports 2026-12-17",
+  "owner": "kelvinhuang0327",
+  "progress": {
+    "seven_repo_88_items": {
+      "done": 58,
+      "total": 88,
+      "percent": 65.9,
+      "note": "F8+H6 landed 2026-12-17; wordgame W9-W12 skipped by owner"
+    },
+    "msa_success_plan_percent_approx": 83,
+    "p2_replay_percent": 0
+  },
+  "repos": [
+    {
+      "name": "MathStatisticalAnalysis",
+      "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis",
+      "open_prs": [
+        {
+          "number": 846,
+          "title": "[驗收未完成] CX1: Extend existing replay lineage chains",
+          "draft": true,
+          "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/846"
+        },
+        {
+          "number": 845,
+          "title": "Count APFS private bytes in space leases (SL2)",
+          "draft": false,
+          "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/845"
+        },
+        {
+          "number": 844,
+          "title": "fix: reject APFS clone paths at acquire time",
+          "draft": false,
+          "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/844"
+        },
+        {
+          "number": 843,
+          "title": "fix: skip locked worktrees during salvage",
+          "draft": false,
+          "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/843"
+        },
+        {
+          "number": 842,
+          "title": "Detect prompt preview and activation conflicts",
+          "draft": false,
+          "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/842"
+        },
+        {
+          "number": 841,
+          "title": "[驗收未完成] Add opt-in ranking blocker details",
+          "draft": true,
+          "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/841"
+        },
+        {
+          "number": 840,
+          "title": "[驗收未完成] Prevent overlapping task output claims",
+          "draft": true,
+          "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/840"
+        },
+        {
+          "number": 839,
+          "title": "[驗收未完成] Persist causal cutoff evidence for replay cells",
+          "draft": true,
+          "url": "https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/839"
+        }
+      ]
+    },
+    {
+      "name": "Healthy",
+      "url": "https://github.com/kelvinhuang0327/Healthy",
+      "open_prs": []
+    },
+    {
+      "name": "Stock-Prediction-System",
+      "url": "https://github.com/kelvinhuang0327/Stock-Prediction-System",
+      "open_prs": [
+        {
+          "number": 123,
+          "title": "build(deps): bump the npm group with 2 updates",
+          "draft": false,
+          "url": "https://github.com/kelvinhuang0327/Stock-Prediction-System/pull/123"
+        }
+      ]
+    },
+    {
+      "name": "MoneyMarketStrategies",
+      "url": "https://github.com/kelvinhuang0327/MoneyMarketStrategies",
+      "open_prs": []
+    },
+    {
+      "name": "InnovativeNovels",
+      "url": "https://github.com/kelvinhuang0327/InnovativeNovels",
+      "open_prs": []
+    },
+    {
+      "name": "wordgame",
+      "url": "https://github.com/kelvinhuang0327/wordgame",
+      "open_prs": []
+    },
+    {
+      "name": "FamilyPlatform",
+      "url": "https://github.com/kelvinhuang0327/FamilyPlatform",
+      "open_prs": []
+    },
+    {
+      "name": "MatchAnalysis",
+      "url": "https://github.com/kelvinhuang0327/MatchAnalysis",
+      "open_prs": []
+    }
+  ],
+  "blocked": [
+    {
+      "item": "SPS #123 dependabot recreate not effective, checks 2 success/7 failure",
+      "next": "wait or manual upgrade lucide-react+eslint"
+    },
+    {
+      "item": "MSA P2 replay needs Mac DB copy",
+      "next": "Mac batch"
+    },
+    {
+      "item": "MSA #839,#840,#841,#846 draft pending acceptance",
+      "next": "coordinator acceptance"
+    }
+  ],
+  "pending_decisions": [
+    {
+      "item": "MSA #842,#843 behind main: update branch rerun before merge (gate A)"
+    },
+    {
+      "item": "wordgame repo description + LICENSE"
+    },
+    {
+      "item": "Mac batch: chain/ranking/v2 write/P2 copy"
+    }
+  ],
+  "merge_gate": "A: behind=0 and all checks green on latest main, serial merges"
+}

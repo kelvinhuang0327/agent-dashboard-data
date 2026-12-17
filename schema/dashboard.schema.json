@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dashboard",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "updated_at",
+    "source",
+    "repos",
+    "blocked",
+    "pending_decisions"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "updated_at": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "repos": {
+      "type": "array"
+    },
+    "blocked": {
+      "type": "array"
+    },
+    "pending_decisions": {
+      "type": "array"
+    }
+  }
+}
