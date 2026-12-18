@@ -1,5 +1,5 @@
-# 待裁定簡報（12/17 21:42 台北）
-未裁定 12 項｜已裁定 7 項｜快照資料時間 12/17 21:41
+# 待裁定簡報（12/18 07:43 台北）
+未裁定 12 項｜已裁定 7 項｜快照資料時間 12/18 07:42
 共讀 repo：https://github.com/kelvinhuang0327/agent-dashboard-data
 機器讀 JSON：https://raw.githubusercontent.com/kelvinhuang0327/agent-dashboard-data/main/data/dashboard.json
 
