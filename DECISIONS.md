@@ -1,5 +1,5 @@
-# 待裁定簡報（12/18 18:43 台北）
-未裁定 14 項｜已裁定 12 項｜快照資料時間 12/18 18:41
+# 待裁定簡報（12/18 21:50 台北）
+未裁定 14 項｜已裁定 12 項｜快照資料時間 12/18 21:42
 共讀 repo：https://github.com/kelvinhuang0327/agent-dashboard-data
 機器讀 JSON：https://raw.githubusercontent.com/kelvinhuang0327/agent-dashboard-data/main/data/dashboard.json
 
@@ -7,7 +7,7 @@
 1. [dashboard-alignment-repair-or-pause-sync] 儀表板與共讀 repo 對齊修復或先暫停同步
    建議：建議先擋同步止血（方案 A 步驟 0），再裁定兩套待裁定清單對帳方式後完成模型對齊。
    選項：先擋同步，再修復對齊 v2.2 / 只暫停同步，不修模型 / 維持現行同步
-   背景：12-18 對齊修復計畫：儀表板舊模型（未裁定 12／已裁定 7）與 repo v2.2（decisions[] 34 筆：待裁定 15／已裁定 9／待驗收 1／blocked 4／superseded 5）口徑不一致，舊同步已寫入 repo 造成欄位矛盾；修復或暫停同步待 Kelvin 裁定，對齊前計數以 repo decisions_summary 為準。
+   背景：12-18 對齊修復計畫：儀表板舊模型與 repo v2.2（decisions[] 34 筆：待裁定 15／已裁定 9／待驗收 1／blocked 4／superseded 5）口徑不一致，舊同步已寫入 repo 造成欄位矛盾；修復或暫停同步待 Kelvin 裁定，對齊前計數以 repo decisions_summary 為準。
 2. [msa-ranking-recalc-and-biglotto-v2-write] MSA 正式排名重算與大樂透 v2 暫存庫按 y 寫入（MathStatisticalAnalysis）
    建議：建議先跑 Mac 唯讀摘要確認 chain，再依序排名重算、v2 預檢後按 y；避免未確認就寫正式庫。
    選項：先唯讀確認 chain，再排名與 v2 預檢 / 直接授權排名重算與 v2 按 y / 暫緩，維持現況
