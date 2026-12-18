@@ -1,5 +1,5 @@
-# 待裁定簡報（12/18 15:49 台北）
-未裁定 14 項｜已裁定 7 項｜快照資料時間 12/18 15:48
+# 待裁定簡報（12/18 18:43 台北）
+未裁定 14 項｜已裁定 12 項｜快照資料時間 12/18 18:41
 共讀 repo：https://github.com/kelvinhuang0327/agent-dashboard-data
 機器讀 JSON：https://raw.githubusercontent.com/kelvinhuang0327/agent-dashboard-data/main/data/dashboard.json
 
@@ -69,6 +69,11 @@
 - [msa-lotto-replay-push] 大樂透配對回放工具推送 → 推送（12/17 12:26）
 - [wordgame-description-and-license] wordgame About 描述與 LICENSE → 描述 A 版 + 保留所有權利（12/17 12:25）
 - [msa-final-test-release] MSA 終測實跑放行 → 放行實跑（12/17 12:25）
+- [wordgame-w9-w12-skip] wordgame 任務 7（W9–W12）略過 → 略過，不要再問放行（12/16 08:00）
+- [msa-evolution-engine-exclusion] MSA evolution_engine 正式排除不回放（ADR-0006） → evolution_engine 一組正式排除不回放（12/15 08:00）
+- [msa-holdout-freeze-539-powerlotto] 539／威力彩保留期維持凍結不更新 → 539／威力彩保留期維持凍結不更新（12/15 08:00）
+- [sps-effect-override-skip] SPS effect override 略過、等 Prisma 放寬 → 略過 effect override，先處理其他部分，維持等 Prisma 放寬（12/15 08:00）
+- [wordgame-public-repo] wordgame 維持 Public repo → 確認維持 Public（12/10 08:00）
 
 ## Agent 使用規則
 - key 是穩定識別碼；同一事項不要另建新 key。
