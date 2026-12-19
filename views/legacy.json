@@ -1,10 +1,10 @@
 {
  "view": "legacy",
  "read_only": true,
- "data_sha256": "dad27264ed2de9ee610e39df1d2399a65b47b2e0f70bff9ee2058d80699583d2",
+ "data_sha256": "9fec0ea256d270c6dae8c6f4e34c510d08d2db0fa0ed5fde9a3757e82c7ead40",
  "schema_revision": "2.2",
- "updated_at": "2026-12-17T13:05:31+08:00",
- "stale_at": "2026-12-17T14:05:31+08:00",
+ "updated_at": "2026-12-19T18:04:17+08:00",
+ "stale_at": "2026-12-19T19:04:17+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",
@@ -14,107 +14,15 @@
  "key_namespace": "current_decision_id_not_historical_key",
  "decisions_updated_at": null,
  "decision_counts": {
-  "decided": 9,
+  "decided": 21,
   "pending": 15,
-  "pending_acceptance": 1,
-  "blocked": 4,
-  "superseded": 5,
-  "total": 34,
+  "pending_acceptance": 0,
+  "blocked": 1,
+  "superseded": 8,
+  "total": 45,
   "owner_action_required": 14
  },
  "pending_decisions": [
-  {
-   "id": "msa-844-845-merge",
-   "question": "MSA #844 與 #845 更動重疊，是否在解決衝突、逐張重查後串行合併？",
-   "recommendation": "wait",
-   "priority": "high",
-   "owner_action_required": true,
-   "status": "pending",
-   "repo": "MathStatisticalAnalysis",
-   "options": [
-    {
-     "id": "merge",
-     "label": "串行合併"
-    },
-    {
-     "id": "wait",
-     "label": "等支線"
-    }
-   ],
-   "key": "msa-844-845-merge",
-   "item": "MSA #844 與 #845 更動重疊，是否在解決衝突、逐張重查後串行合併？",
-   "title": "MSA #844 與 #845 更動重疊，是否在解決衝突、逐張重查後串行合併？"
-  },
-  {
-   "id": "msa-842-843-update",
-   "question": "MSA #842、#843 是否逐張更新分支，再依最新 main 分開審核合併？",
-   "recommendation": "update-merge",
-   "priority": "high",
-   "owner_action_required": true,
-   "status": "pending",
-   "repo": "MathStatisticalAnalysis",
-   "options": [
-    {
-     "id": "update-merge",
-     "label": "update 重跑後合併"
-    },
-    {
-     "id": "wait",
-     "label": "等支線"
-    }
-   ],
-   "key": "msa-842-843-update",
-   "item": "MSA #842、#843 是否逐張更新分支，再依最新 main 分開審核合併？",
-   "title": "MSA #842、#843 是否逐張更新分支，再依最新 main 分開審核合併？"
-  },
-  {
-   "id": "sps123-next",
-   "question": "SPS #123：重查 recreate 是否生效後，應選擇哪個處置？",
-   "recommendation": "manual",
-   "priority": "high",
-   "owner_action_required": false,
-   "status": "blocked",
-   "repo": "Stock-Prediction-System",
-   "options": [
-    {
-     "id": "manual",
-     "label": "人工升級 lucide-react+eslint"
-    },
-    {
-     "id": "wait",
-     "label": "再等"
-    },
-    {
-     "id": "close",
-     "label": "關閉"
-    }
-   ],
-   "key": "sps123-next",
-   "item": "SPS #123：重查 recreate 是否生效後，應選擇哪個處置？",
-   "title": "SPS #123：重查 recreate 是否生效後，應選擇哪個處置？"
-  },
-  {
-   "id": "msa-final-test-run",
-   "question": "MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）",
-   "recommendation": "synthetic-only",
-   "priority": "high",
-   "owner_action_required": false,
-   "status": "blocked",
-   "repo": "MathStatisticalAnalysis",
-   "options": [
-    {
-     "id": "synthetic-only",
-     "label": "只放行合成 dry-run"
-    },
-    {
-     "id": "defer",
-     "label": "暫緩"
-    }
-   ],
-   "key": "msa-final-test-run",
-   "item": "MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）",
-   "title": "MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）"
-  },
   {
    "id": "mac-readonly-precheck",
    "question": "Mac 唯讀預檢是否執行（chain/排名/v2 預覽、空間與備份檢查，不寫入）？",
@@ -314,48 +222,56 @@
    "title": "Healthy：是否在 Mac 單獨進行合成資料 Keychain 復原演練？"
   },
   {
-   "id": "wordgame-description-license",
-   "question": "wordgame repo 描述與 LICENSE 如何定案？",
-   "recommendation": "A-reserve",
-   "priority": "medium",
-   "owner_action_required": false,
-   "status": "blocked",
-   "repo": "wordgame",
+   "id": "fp-canonical-surface",
+   "question": "FamilyPlatform F1：哪個 surface 為 canonical？",
+   "recommendation": "defer",
+   "priority": "high",
+   "owner_action_required": true,
+   "status": "pending",
+   "repo": "FamilyPlatform",
    "options": [
     {
-     "id": "A-reserve",
-     "label": "描述 A+先保留權利"
+     "id": "single-canonical",
+     "label": "指定單一 canonical surface"
     },
     {
-     "id": "other",
-     "label": "其他"
+     "id": "keep-three",
+     "label": "維持三個 surface 並存"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩並先做遷移演練"
     }
    ],
-   "key": "wordgame-description-license",
-   "item": "wordgame repo 描述與 LICENSE 如何定案？",
-   "title": "wordgame repo 描述與 LICENSE 如何定案？"
+   "key": "fp-canonical-surface",
+   "item": "FamilyPlatform F1：哪個 surface 為 canonical？",
+   "title": "FamilyPlatform F1：哪個 surface 為 canonical？"
   },
   {
-   "id": "msa-draft-acceptance",
-   "question": "MSA draft #839、#840、#841、#846 驗收轉正？",
-   "recommendation": "accept",
-   "priority": "medium",
-   "owner_action_required": false,
-   "status": "pending_acceptance",
-   "repo": "MathStatisticalAnalysis",
+   "id": "in-native-signing-release",
+   "question": "InnovativeNovels C4：iOS/Android 簽章發行如何驗收？",
+   "recommendation": "stay-capacitor-8",
+   "priority": "high",
+   "owner_action_required": true,
+   "status": "pending",
+   "repo": "InnovativeNovels",
    "options": [
     {
-     "id": "accept",
-     "label": "驗收後轉正"
+     "id": "mac-signing-release",
+     "label": "Mac 批次遷移並做簽章驗收"
     },
     {
-     "id": "hold",
-     "label": "維持 draft"
+     "id": "stay-capacitor-8",
+     "label": "維持 Capacitor 8，暫不發行"
+    },
+    {
+     "id": "partial-platform",
+     "label": "只做一個平台"
     }
    ],
-   "key": "msa-draft-acceptance",
-   "item": "MSA draft #839、#840、#841、#846 驗收轉正？",
-   "title": "MSA draft #839、#840、#841、#846 驗收轉正？"
+   "key": "in-native-signing-release",
+   "item": "InnovativeNovels C4：iOS/Android 簽章發行如何驗收？",
+   "title": "InnovativeNovels C4：iOS/Android 簽章發行如何驗收？"
   },
   {
    "id": "biglotto-replay-push",
@@ -428,26 +344,30 @@
    "title": "workflow patch 手動套用或補 GitHub App Workflows 權限？"
   },
   {
-   "id": "moneymarket-ai-path",
-   "question": "MoneyMarket .ai context 文件本機路徑如何處置？",
-   "recommendation": "redact",
-   "priority": "low",
+   "id": "in-journeys-in-ci",
+   "question": "InnovativeNovels A4：Journeys 是否納入 CI？",
+   "recommendation": "measure-then-decide",
+   "priority": "medium",
    "owner_action_required": true,
    "status": "pending",
-   "repo": "MoneyMarketStrategies",
+   "repo": "InnovativeNovels",
    "options": [
     {
-     "id": "redact",
-     "label": "移除/遮蔽路徑"
+     "id": "measure-then-decide",
+     "label": "先量測再裁定"
     },
     {
-     "id": "keep",
-     "label": "保留"
+     "id": "exclude-ci",
+     "label": "不納入 CI"
+    },
+    {
+     "id": "nightly",
+     "label": "僅 nightly"
     }
    ],
-   "key": "moneymarket-ai-path",
-   "item": "MoneyMarket .ai context 文件本機路徑如何處置？",
-   "title": "MoneyMarket .ai context 文件本機路徑如何處置？"
+   "key": "in-journeys-in-ci",
+   "item": "InnovativeNovels A4：Journeys 是否納入 CI？",
+   "title": "InnovativeNovels A4：Journeys 是否納入 CI？"
   },
   {
    "id": "in-workers2-stability",
@@ -616,9 +536,204 @@
    "key": "sps123-recreate",
    "title": "SPS #123 採 @dependabot recreate 或關閉人工升級？",
    "item": "SPS #123 採 @dependabot recreate 或關閉人工升級？"
+  },
+  {
+   "id": "sps123-next",
+   "question": "SPS #123：重查 recreate 是否生效後，應選擇哪個處置？",
+   "repo": "Stock-Prediction-System",
+   "status": "decided",
+   "result": "wait",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "sps123-next",
+   "title": "SPS #123：重查 recreate 是否生效後，應選擇哪個處置？",
+   "item": "SPS #123：重查 recreate 是否生效後，應選擇哪個處置？"
+  },
+  {
+   "id": "msa-final-test-run",
+   "question": "MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）",
+   "repo": "MathStatisticalAnalysis",
+   "status": "decided",
+   "result": "synthetic-only",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "msa-final-test-run",
+   "title": "MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）",
+   "item": "MSA 終測合成 dry-run 是否放行實跑？（真實保留期另需 owner 按 y）"
+  },
+  {
+   "id": "wordgame-description-license",
+   "question": "wordgame repo 描述與 LICENSE 如何定案？",
+   "repo": "wordgame",
+   "status": "decided",
+   "result": "A-reserve",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "wordgame-description-license",
+   "title": "wordgame repo 描述與 LICENSE 如何定案？",
+   "item": "wordgame repo 描述與 LICENSE 如何定案？"
+  },
+  {
+   "id": "moneymarket-ai-path",
+   "question": "MoneyMarket .ai context 文件本機路徑如何處置？",
+   "repo": "MoneyMarketStrategies",
+   "status": "decided",
+   "result": "redact",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "moneymarket-ai-path",
+   "title": "MoneyMarket .ai context 文件本機路徑如何處置？",
+   "item": "MoneyMarket .ai context 文件本機路徑如何處置？"
+  },
+  {
+   "id": "fp-non-loopback-tls",
+   "question": "FamilyPlatform F5：網路暴露與 TLS 範圍為何？",
+   "repo": "FamilyPlatform",
+   "status": "decided",
+   "result": "loopback-only",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "fp-non-loopback-tls",
+   "title": "FamilyPlatform F5：網路暴露與 TLS 範圍為何？",
+   "item": "FamilyPlatform F5：網路暴露與 TLS 範圍為何？"
+  },
+  {
+   "id": "healthy-real-corpus-policy",
+   "question": "Healthy H4：是否引入真實報告 corpus？",
+   "repo": "Healthy",
+   "status": "decided",
+   "result": "synthetic-only",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "healthy-real-corpus-policy",
+   "title": "Healthy H4：是否引入真實報告 corpus？",
+   "item": "Healthy H4：是否引入真實報告 corpus？"
+  },
+  {
+   "id": "healthy-license",
+   "question": "Healthy 授權與文件政策為何？",
+   "repo": "Healthy",
+   "status": "decided",
+   "result": "rights-reserved-changelog",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "healthy-license",
+   "title": "Healthy 授權與文件政策為何？",
+   "item": "Healthy 授權與文件政策為何？"
+  },
+  {
+   "id": "healthy-node-pin-relax",
+   "question": "Healthy H12：Node 版本如何限制？",
+   "repo": "Healthy",
+   "status": "decided",
+   "result": "lock-24.18.0",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "healthy-node-pin-relax",
+   "title": "Healthy H12：Node 版本如何限制？",
+   "item": "Healthy H12：Node 版本如何限制？"
+  },
+  {
+   "id": "healthy-production-tls-positioning",
+   "question": "Healthy H13：部署與 TLS 定位為何？",
+   "repo": "Healthy",
+   "status": "decided",
+   "result": "local-only",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "healthy-production-tls-positioning",
+   "title": "Healthy H13：部署與 TLS 定位為何？",
+   "item": "Healthy H13：部署與 TLS 定位為何？"
+  },
+  {
+   "id": "ma-void-archive-wording",
+   "question": "MatchAnalysis D4：VOID 封存與重開條件如何文件化？",
+   "repo": "MatchAnalysis",
+   "status": "decided",
+   "result": "adr-annotation",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "ma-void-archive-wording",
+   "title": "MatchAnalysis D4：VOID 封存與重開條件如何文件化？",
+   "item": "MatchAnalysis D4：VOID 封存與重開條件如何文件化？"
+  },
+  {
+   "id": "ma-scope-expansion-scheduler-db-kelly",
+   "question": "MatchAnalysis F4：是否擴張 Scheduler、DB 或 Kelly 範圍？",
+   "repo": "MatchAnalysis",
+   "status": "decided",
+   "result": "no-expansion",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "ma-scope-expansion-scheduler-db-kelly",
+   "title": "MatchAnalysis F4：是否擴張 Scheduler、DB 或 Kelly 範圍？",
+   "item": "MatchAnalysis F4：是否擴張 Scheduler、DB 或 Kelly 範圍？"
+  },
+  {
+   "id": "wordgame-evidence-email-retention",
+   "question": "wordgame 證據中的公開客服 email 如何處置？",
+   "repo": "wordgame",
+   "status": "decided",
+   "result": "retain-unchanged",
+   "decided_at": "2026-12-19T18:04:17+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Codex",
+   "model": "unknown",
+   "decider_model": "unknown",
+   "recorder_model": "GPT-6",
+   "key": "wordgame-evidence-email-retention",
+   "title": "wordgame 證據中的公開客服 email 如何處置？",
+   "item": "wordgame 證據中的公開客服 email 如何處置？"
   }
  ],
  "superseded_keys": [
+  "msa-844-845-merge",
+  "msa-842-843-update",
+  "msa-draft-acceptance",
   "msa-769-close",
   "mac-batch",
   "mac-v2-write",

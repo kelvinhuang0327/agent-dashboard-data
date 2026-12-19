@@ -1,8 +1,8 @@
 # biglotto-replay-push
 
-v2.2 · 2026-12-17T13:05:31+08:00 · 自 **2026-12-17T14:05:31+08:00** 起過期（含）
+v2.2 · 2026-12-19T18:04:17+08:00 · 自 **2026-12-19T19:04:17+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `dad27264ed2de9ee610e39df1d2399a65b47b2e0f70bff9ee2058d80699583d2`
+`data/dashboard.json` SHA-256: `9fec0ea256d270c6dae8c6f4e34c510d08d2db0fa0ed5fde9a3757e82c7ead40`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -33,10 +33,10 @@ v2.2 · 2026-12-17T13:05:31+08:00 · 自 **2026-12-17T14:05:31+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: head, base, required&#95;checks, review, mergeable, behind
-- `next_step`: 先核對原裁示與範圍；不得重複請示或沿用舊授權。舊列推送不代表合併或授權新 head；缺可核對的範圍。
+- `next_step`: GitHub 查無原提交 8efa357 或對應 PR，故維持 blocked；取得可核對的遠端提交與合併證據後再結案。
 
 ## Evidence
 
 - local commit 8efa357, tests 8 passed, push blocked by HTTP 429
-- agent-dashboard-data&#64;efd752e3bfbfb4aa00998028ebc07147f2a45de2:data/dashboard.json
-- Source note: /decided&#95;decisions/4 (msa-lotto-replay-push)
+- GitHub lookup 2026-12-19: commit 8efa357 not found and no matching PR found
+- migration-v2.2.json: msa-lotto-replay-push
