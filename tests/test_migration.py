@@ -57,3 +57,28 @@ class MigrationTests(unittest.TestCase):
                   for key in ('mac-chain-execute', 'mac-ranking-recalc', 'mac-lotto-v2-write'))]:
             self.assertIn({'decision_id': parent, 'result': result, 'receipt_kind': receipt},
                           self.rows[key]['requires'])
+
+    def test_unresolved_migration_items_have_canonical_decision_rows(self):
+        targets = {
+            'fp-canonical-surface': ('fp-canonical-surface', 'pending', None),
+            'fp-non-loopback-tls': ('fp-non-loopback-tls', 'decided', 'loopback-only'),
+            'healthy-real-corpus-policy': ('healthy-real-corpus-policy', 'decided', 'synthetic-only'),
+            'healthy-license': ('healthy-license', 'decided', 'rights-reserved-changelog'),
+            'healthy-node-pin-relax': ('healthy-node-pin-relax', 'decided', 'lock-24.18.0'),
+            'healthy-production-tls-positioning': ('healthy-production-tls-positioning', 'decided', 'local-only'),
+            'in-journeys-in-ci': ('in-journeys-in-ci', 'pending', None),
+            'in-native-signing-release': ('in-native-signing-release', 'pending', None),
+            'ma-void-archive-wording': ('ma-void-archive-wording', 'decided', 'adr-annotation'),
+            'ma-scope-expansion-scheduler-db-kelly': ('ma-scope-expansion-scheduler-db-kelly', 'decided', 'no-expansion'),
+            'sps-123-recreate-wait-or-manual-upgrade': ('sps123-next', 'decided', 'wait'),
+            'msa-lotto-replay-push': ('biglotto-replay-push', 'blocked', None),
+            'wordgame-description-and-license': ('wordgame-description-license', 'decided', 'A-reserve'),
+            'msa-final-test-release': ('msa-final-test-run', 'decided', 'synthetic-only'),
+        }
+        unresolved = [entry for entry in self.entries if entry['status'] == 'unresolved']
+        self.assertEqual({entry['source_key'] for entry in unresolved}, set(targets))
+        for source_key, (target_id, status, result) in targets.items():
+            row = self.rows[target_id]
+            self.assertEqual((row['status'], row['result']), (status, result), source_key)
+            self.assertIn('migration-v2.2.json:', ' '.join(row['evidence']), source_key)
+            self.assertIsNone(row['approval'], source_key)

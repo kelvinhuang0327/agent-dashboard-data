@@ -246,11 +246,14 @@ def validate(data, check_derived=True):
     """Return errors, never mutate input. False skips generated fields during rebuilding."""
     schema = load_data(SCHEMA)
     defs = schema["$defs"]
+    retired = {"decisions_updated_at", "decision_counts", "decided_decisions", "superseded_keys"}
+    present = retired & data.keys() if isinstance(data, dict) else set()
+    errors = [f"$.{key}: retired root field; decisions[] is canonical"
+              for key in sorted(present)]
     if not check_derived:
         for k in ("pending_decisions", "decisions_summary"):
             schema["required"].remove(k)
             del schema["properties"][k]
-    errors = []
     _shape(data, schema, "$", defs, errors)
     if errors:
         return errors

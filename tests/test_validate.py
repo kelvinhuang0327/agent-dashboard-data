@@ -66,6 +66,14 @@ class Validation(unittest.TestCase):
         self.assertEqual(validate(data), [])
         self.assertEqual(data, copied)
 
+    def test_retired_sync_fields_are_rejected_at_the_root(self):
+        for key in ("decisions_updated_at", "decision_counts", "decided_decisions",
+                    "superseded_keys"):
+            with self.subTest(key=key):
+                self.data[key] = None
+                self.rejects(f"$.{key}: retired root field")
+                del self.data[key]
+
     def test_synthetic_control(self):
         self.assertEqual(validate(self.data), [])
 

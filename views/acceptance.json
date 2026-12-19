@@ -1,60 +1,16 @@
 {
  "view": "acceptance",
  "read_only": true,
- "data_sha256": "dad27264ed2de9ee610e39df1d2399a65b47b2e0f70bff9ee2058d80699583d2",
+ "data_sha256": "9fec0ea256d270c6dae8c6f4e34c510d08d2db0fa0ed5fde9a3757e82c7ead40",
  "schema_revision": "2.2",
- "updated_at": "2026-12-17T13:05:31+08:00",
- "stale_at": "2026-12-17T14:05:31+08:00",
+ "updated_at": "2026-12-19T18:04:17+08:00",
+ "stale_at": "2026-12-19T19:04:17+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",
   "behind/ahead vs main",
   "mergeable state"
  ],
- "count": 1,
- "decisions": [
-  {
-   "id": "msa-draft-acceptance",
-   "question": "MSA draft #839、#840、#841、#846 驗收轉正？",
-   "status": "pending_acceptance",
-   "priority": "medium",
-   "live_checks": [
-    "head",
-    "base",
-    "required_checks",
-    "review",
-    "mergeable",
-    "behind"
-   ],
-   "owner_action_required": false,
-   "repo": "MathStatisticalAnalysis",
-   "target_repos": [
-    "kelvinhuang0327/MathStatisticalAnalysis"
-   ],
-   "options": [
-    {
-     "id": "accept",
-     "label": "驗收後轉正"
-    },
-    {
-     "id": "hold",
-     "label": "維持 draft"
-    }
-   ],
-   "recommendation": "accept",
-   "decision_file": "decisions/msa-draft-acceptance.md",
-   "next_step": "逐張核對不同驗收證據；#846 另需真實資料驗收。不得批次轉正或授權合併。",
-   "depends_on": [],
-   "blocks": [],
-   "claimed_by": null,
-   "claim_expires_at": null,
-   "review_after": null,
-   "must_recheck_live": true,
-   "confidence": "reported",
-   "option_actions": {
-    "accept": "needs_review",
-    "hold": "defer"
-   }
-  }
- ]
+ "count": 0,
+ "decisions": []
 }
