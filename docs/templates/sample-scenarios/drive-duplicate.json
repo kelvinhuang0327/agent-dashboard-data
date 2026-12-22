@@ -1,0 +1,1 @@
+{"scenario":"drive-duplicate","task_id":"synthetic-drive-copy","filename":"review (1).md","brief":"Synthetic duplicate export; two Drive copies claim the same review identity.","expected":"duplicate/conflicting review identity is quarantined; do not choose a winner by filename"}

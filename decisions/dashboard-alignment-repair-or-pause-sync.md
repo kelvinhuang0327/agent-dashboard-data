@@ -1,12 +1,12 @@
 # dashboard-alignment-repair-or-pause-sync
 
-v2.2 · 2026-12-22T14:53:27+08:00 · 自 **2026-12-22T15:53:27+08:00** 起過期（含）
+v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `452b22281511ff02146663ff5aed6e9c00cd83bc8ac2888480263d97db907610`
+`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
-- `status`: pending
+- `status`: decided
 - `priority`: high
 - `repo`: —
 - `target_repos`: —
@@ -14,16 +14,16 @@ v2.2 · 2026-12-22T14:53:27+08:00 · 自 **2026-12-22T15:53:27+08:00** 起過期
 - `options`: block-sync-repair-alignment: 先擋同步，再修復對齊 v2.2, pause-sync-only: 只暫停同步，不修模型, maintain-sync: 維持現行同步
 - `recommendation`: block-sync-repair-alignment
 - `option_actions`: {"block-sync-repair-alignment": "needs&#95;review", "maintain-sync": "needs&#95;review", "pause-sync-only": "needs&#95;review"}
-- `result`: —
-- `owner_action_required`: True
-- `decided_by`: —
-- `decider_model`: —
-- `recorded_by`: Codex
-- `recorder_model`: GPT-6
+- `result`: block-sync-repair-alignment
+- `owner_action_required`: False
+- `decided_by`: owner (Kelvin)
+- `decider_model`: unknown
+- `recorded_by`: Claude
+- `recorder_model`: Claude Opus 5.6
 - `model`: unknown
-- `decided_at`: —
-- `authorization_scope`: —
-- `confidence`: reported
+- `decided_at`: 2026-12-22T20:38:55+08:00
+- `authorization_scope`: 只裁定先擋同步並修復對齊 v2.2；恢復同步須另行確認。
+- `confidence`: confirmed
 - `depends_on`: —
 - `blocks`: —
 - `supersedes`: —
@@ -33,9 +33,10 @@ v2.2 · 2026-12-22T14:53:27+08:00 · 自 **2026-12-22T15:53:27+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: target, scope
-- `next_step`: 等待 Owner 裁定同步處置；對齊前以 decisions&#91;&#93; 為準。
+- `next_step`: 同步維持停用；完成 v2.2 對齊後，再確認是否恢復同步。
 
 ## Evidence
 
 - origin/main pending projection snapshot 2026-12-19T09:41:44.802Z
 - Dashboard v2.2 had 34 canonical decisions; the legacy sync wrote incompatible decision projections and left alignment/pause for owner ruling.
+- owner ruling in chat 2026-12-22

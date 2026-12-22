@@ -1,0 +1,1 @@
+{"scenario":"normal","task_id":"synthetic-normal","owner":"human-reviewer","version":"v1","brief":"Create a synthetic greeting formatter and verify its output for an ordinary input.","expected":"start-task accepts isolated synthetic brief; normal version-bound workflow can proceed"}
