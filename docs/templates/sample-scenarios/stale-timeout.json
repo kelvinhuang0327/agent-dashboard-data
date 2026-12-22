@@ -1,0 +1,1 @@
+{"scenario":"stale-timeout","task_id":"synthetic-stale","updated_at":"2000-01-01T00:00:00+00:00","ttl_minutes":1,"expected":"audit marks the expired handoff STALE"}

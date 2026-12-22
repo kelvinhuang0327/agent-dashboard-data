@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Handoff state header v1",
+  "description": "Fixed header at the top of every task packet file (--- frontmatter ---). Handoff reads only this, not the chat history.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "attempt", "state", "current_owner", "artifact_version", "updated_at", "ttl_minutes", "stop_after"],
+  "properties": {
+    "task_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"},
+    "attempt": {"type": "integer", "minimum": 1},
+    "state": {"enum": ["DRAFT", "IN_PROGRESS", "BLOCKED", "REPORTED", "READY_FOR_HUMAN", "PUBLISHED"]},
+    "current_owner": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"},
+    "artifact_version": {"type": "string", "pattern": "^v[1-9][0-9]{0,3}$"},
+    "updated_at": {"type": "string", "description": "ISO-8601 with explicit timezone"},
+    "ttl_minutes": {"type": "integer", "minimum": 1, "maximum": 10080},
+    "stop_after": {"type": "string", "minLength": 1, "maxLength": 280},
+    "event_id": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$"},
+    "blocker": {"type": "string", "minLength": 1, "maxLength": 280},
+    "next_step": {"type": "string", "minLength": 1, "maxLength": 280},
+    "actor_kind": {"enum": ["agent", "human"]}
+  },
+  "allOf": [
+    {"if": {"properties": {"state": {"const": "BLOCKED"}}, "required": ["state"]}, "then": {"required": ["blocker", "next_step"]}}
+  ]
+}

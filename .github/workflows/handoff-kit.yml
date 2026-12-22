@@ -1,0 +1,119 @@
+name: handoff-kit
+
+"on":
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/handoff_*.py"
+      - "tools/untrusted_signals.py"
+      - "tools/report_contract_linter.py"
+      - "tools/claims.py"
+      - "schema/handoff-header.schema.json"
+      - "tests/test_handoff_*.py"
+      - "tests/test_hf_*.py"
+      - "tests/test_untrusted_signals.py"
+      - "tests/test_report_contract_linter.py"
+      - "tests/test_claims.py"
+      - "tests/test_check_handoff_kit_release.py"
+      - "scripts/demo_handoff_kit.py"
+      - "scripts/check_handoff_kit_release.py"
+      - "docs/handoff-templates/**"
+      - ".github/workflows/handoff-kit.yml"
+  pull_request:
+    paths:
+      - "tools/handoff_*.py"
+      - "tools/untrusted_signals.py"
+      - "tools/report_contract_linter.py"
+      - "tools/claims.py"
+      - "schema/handoff-header.schema.json"
+      - "tests/test_handoff_*.py"
+      - "tests/test_hf_*.py"
+      - "tests/test_untrusted_signals.py"
+      - "tests/test_report_contract_linter.py"
+      - "tests/test_claims.py"
+      - "tests/test_check_handoff_kit_release.py"
+      - "scripts/demo_handoff_kit.py"
+      - "scripts/check_handoff_kit_release.py"
+      - "docs/handoff-templates/**"
+      - ".github/workflows/handoff-kit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  handoff-kit-tests:
+    name: Handoff kit tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run handoff kit unittest suite
+        run: |
+          python3 -B -W error::ResourceWarning - <<'PY'
+          import sys
+          import unittest
+          from pathlib import Path
+
+          PATTERNS = (
+              "test_handoff_*.py",
+              "test_hf_*.py",
+              "test_untrusted_signals.py",
+              "test_report_contract_linter.py",
+              "test_claims.py",
+              "test_check_handoff_kit_release.py",
+          )
+
+          repo_root = Path.cwd()
+          tests_dir = repo_root / "tests"
+          if not tests_dir.is_dir():
+              sys.exit(f"ERROR: tests directory not found: {tests_dir}")
+
+          matched = sorted({
+              path
+              for pattern in PATTERNS
+              for path in tests_dir.glob(pattern)
+              if path.is_file()
+          })
+          if not matched:
+              sys.exit(
+                  "ERROR: no handoff-kit test files matched patterns: "
+                  + ", ".join(PATTERNS)
+              )
+
+          modules = [f"tests.{path.stem}" for path in matched]
+          print(f"Python: {sys.version.split()[0]}")
+          print(f"Matched {len(modules)} test file(s):")
+          for path in matched:
+              print(f"  - {path.relative_to(repo_root)}")
+
+          if str(repo_root) not in sys.path:
+              sys.path.insert(0, str(repo_root))
+
+          loader = unittest.TestLoader()
+          suite = loader.loadTestsFromNames(modules)
+          if suite.countTestCases() == 0:
+              sys.exit("ERROR: matched test files yielded 0 test cases")
+
+          runner = unittest.TextTestRunner(verbosity=2)
+          result = runner.run(suite)
+          print(f"Total tests run: {result.testsRun}")
+          if result.testsRun == 0:
+              sys.exit("ERROR: unittest runner executed 0 tests")
+          if not result.wasSuccessful():
+              sys.exit(1)
+          PY
+      - name: Check handoff kit release readiness
+        run: python3 -B scripts/check_handoff_kit_release.py --json
+      - name: Run handoff kit demo
+        run: python3 -B scripts/demo_handoff_kit.py
