@@ -5,6 +5,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,14 +19,16 @@ FIXTURE = ROOT / "tests/fixtures/legacy-dashboard.json"
 
 
 def snapshot_input(dashboard, key, choice="nightly", **metadata):
+    decision_time = importer.stamp(dashboard["updated_at"]) + timedelta(minutes=1)
+    updated_time = decision_time + timedelta(minutes=1)
     return {
-        "updated_at": "2026-12-22T15:01:00+08:00",
+        "updated_at": updated_time.isoformat(timespec="seconds"),
         "pending_decisions": [],
         "decided_decisions": [{
             "key": key,
             "title": "Synthetic test ruling",
             "choice": choice,
-            "decided_at": "2026-12-22T15:00:00+08:00",
+            "decided_at": decision_time.isoformat(timespec="seconds"),
             "status": "decided",
             **metadata,
         }],
@@ -57,9 +60,9 @@ class ImportSyncTests(unittest.TestCase):
         counts = {name: sum(row["classification"] == name for row in reports)
                   for name in importer.CATEGORIES}
         self.assertEqual(counts, {
-            importer.NO_CHANGE: 4,
+            importer.NO_CHANGE: 3,
             importer.SAFE_UPDATE: 0,
-            importer.CONFLICT: 21,
+            importer.CONFLICT: 22,
             importer.SPLIT: 1,
             importer.UNKNOWN: 0,
         })
@@ -172,7 +175,8 @@ class ImportSyncTests(unittest.TestCase):
         source = snapshot_input(dashboard, "in-journeys-in-ci", decided_by="Owner",
                                 authorization_scope="Synthetic only",
                                 evidence=["Synthetic evidence"], owner_action_required=False)
-        source["updated_at"] = "2026-12-22T14:53:26+08:00"
+        source["updated_at"] = (importer.stamp(dashboard["updated_at"])
+                                - timedelta(seconds=1)).isoformat(timespec="seconds")
         stale_path = self.root / "data/stale-input.json"
         stale_path.write_text(json.dumps(source), encoding="utf-8")
         before = self.dashboard_path.read_bytes()
