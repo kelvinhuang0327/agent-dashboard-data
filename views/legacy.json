@@ -1,10 +1,10 @@
 {
  "view": "legacy",
  "read_only": true,
- "data_sha256": "9fec0ea256d270c6dae8c6f4e34c510d08d2db0fa0ed5fde9a3757e82c7ead40",
+ "data_sha256": "452b22281511ff02146663ff5aed6e9c00cd83bc8ac2888480263d97db907610",
  "schema_revision": "2.2",
- "updated_at": "2026-12-19T18:04:17+08:00",
- "stale_at": "2026-12-19T19:04:17+08:00",
+ "updated_at": "2026-12-22T14:53:27+08:00",
+ "stale_at": "2026-12-22T15:53:27+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",
@@ -15,12 +15,12 @@
  "decisions_updated_at": null,
  "decision_counts": {
   "decided": 21,
-  "pending": 15,
+  "pending": 16,
   "pending_acceptance": 0,
   "blocked": 1,
   "superseded": 8,
-  "total": 45,
-  "owner_action_required": 14
+  "total": 46,
+  "owner_action_required": 15
  },
  "pending_decisions": [
   {
@@ -272,6 +272,32 @@
    "key": "in-native-signing-release",
    "item": "InnovativeNovels C4：iOS/Android 簽章發行如何驗收？",
    "title": "InnovativeNovels C4：iOS/Android 簽章發行如何驗收？"
+  },
+  {
+   "id": "dashboard-alignment-repair-or-pause-sync",
+   "question": "儀表板與共讀 repo 對齊修復或先暫停同步",
+   "recommendation": "block-sync-repair-alignment",
+   "priority": "high",
+   "owner_action_required": true,
+   "status": "pending",
+   "repo": null,
+   "options": [
+    {
+     "id": "block-sync-repair-alignment",
+     "label": "先擋同步，再修復對齊 v2.2"
+    },
+    {
+     "id": "pause-sync-only",
+     "label": "只暫停同步，不修模型"
+    },
+    {
+     "id": "maintain-sync",
+     "label": "維持現行同步"
+    }
+   ],
+   "key": "dashboard-alignment-repair-or-pause-sync",
+   "item": "儀表板與共讀 repo 對齊修復或先暫停同步",
+   "title": "儀表板與共讀 repo 對齊修復或先暫停同步"
   },
   {
    "id": "biglotto-replay-push",

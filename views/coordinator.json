@@ -1,17 +1,17 @@
 {
  "view": "coordinator",
  "read_only": true,
- "data_sha256": "9fec0ea256d270c6dae8c6f4e34c510d08d2db0fa0ed5fde9a3757e82c7ead40",
+ "data_sha256": "452b22281511ff02146663ff5aed6e9c00cd83bc8ac2888480263d97db907610",
  "schema_revision": "2.2",
- "updated_at": "2026-12-19T18:04:17+08:00",
- "stale_at": "2026-12-19T19:04:17+08:00",
+ "updated_at": "2026-12-22T14:53:27+08:00",
+ "stale_at": "2026-12-22T15:53:27+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",
   "behind/ahead vs main",
   "mergeable state"
  ],
- "count": 16,
+ "count": 17,
  "decisions": [
   {
    "id": "mac-readonly-precheck",
@@ -524,6 +524,48 @@
     "mac-signing-release": "needs_review",
     "stay-capacitor-8": "needs_review",
     "partial-platform": "needs_review"
+   }
+  },
+  {
+   "id": "dashboard-alignment-repair-or-pause-sync",
+   "question": "儀表板與共讀 repo 對齊修復或先暫停同步",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "target",
+    "scope"
+   ],
+   "owner_action_required": true,
+   "repo": null,
+   "target_repos": [],
+   "options": [
+    {
+     "id": "block-sync-repair-alignment",
+     "label": "先擋同步，再修復對齊 v2.2"
+    },
+    {
+     "id": "pause-sync-only",
+     "label": "只暫停同步，不修模型"
+    },
+    {
+     "id": "maintain-sync",
+     "label": "維持現行同步"
+    }
+   ],
+   "recommendation": "block-sync-repair-alignment",
+   "decision_file": "decisions/dashboard-alignment-repair-or-pause-sync.md",
+   "next_step": "等待 Owner 裁定同步處置；對齊前以 decisions[] 為準。",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "block-sync-repair-alignment": "needs_review",
+    "pause-sync-only": "needs_review",
+    "maintain-sync": "needs_review"
    }
   },
   {

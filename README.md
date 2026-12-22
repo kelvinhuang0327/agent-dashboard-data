@@ -1,12 +1,12 @@
 # agent-dashboard-data
 
-v2.2 · 2026-12-19T18:04:17+08:00 · 自 **2026-12-19T19:04:17+08:00** 起過期（含）
+v2.2 · 2026-12-22T14:53:27+08:00 · 自 **2026-12-22T15:53:27+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `9fec0ea256d270c6dae8c6f4e34c510d08d2db0fa0ed5fde9a3757e82c7ead40`
+`data/dashboard.json` SHA-256: `452b22281511ff02146663ff5aed6e9c00cd83bc8ac2888480263d97db907610`
 
-共 **45** 筆：已裁定 21、待裁定 15、待驗收 0、受阻 1、被取代 8。
+共 **46** 筆：已裁定 21、待裁定 16、待驗收 0、受阻 1、被取代 8。
 
-[需 Owner 處理 14](views/owner.json) · [協調者：全部未結 16](views/coordinator.json) · [待驗收 0](views/acceptance.json)（視圖有重疊，不可相加）
+[需 Owner 處理 15](views/owner.json) · [協調者：全部未結 17](views/coordinator.json) · [待驗收 0](views/acceptance.json)（視圖有重疊，不可相加）
 
 唯讀快照。建議不等於核准，認領不等於授權；到期後只能參考歷史。行動前必須重查：open PR list, checks, behind/ahead vs main, mergeable state。
 
@@ -25,6 +25,7 @@ v2.2 · 2026-12-19T18:04:17+08:00 · 自 **2026-12-19T19:04:17+08:00** 起過期
 | high | [mac-healthy-keychain](decisions/mac-healthy-keychain.md) | pending | Healthy：是否在 Mac 單獨進行合成資料 Keychain 復原演練？ | defer | drill, defer | 是 | — |
 | high | [fp-canonical-surface](decisions/fp-canonical-surface.md) | pending | FamilyPlatform F1：哪個 surface 為 canonical？ | defer | single-canonical, keep-three, defer | 是 | — |
 | high | [in-native-signing-release](decisions/in-native-signing-release.md) | pending | InnovativeNovels C4：iOS/Android 簽章發行如何驗收？ | stay-capacitor-8 | mac-signing-release, stay-capacitor-8, partial-platform | 是 | — |
+| high | [dashboard-alignment-repair-or-pause-sync](decisions/dashboard-alignment-repair-or-pause-sync.md) | pending | 儀表板與共讀 repo 對齊修復或先暫停同步 | block-sync-repair-alignment | block-sync-repair-alignment, pause-sync-only, maintain-sync | 是 | — |
 | medium | [biglotto-replay-push](decisions/biglotto-replay-push.md) | blocked | 大樂透配對回放工具本機完成，429 冷卻後推送合併？ | push | push, hold | 否 | — |
 | medium | [ci-patch-branch-protection](decisions/ci-patch-branch-protection.md) | pending | SPS/IN CI patch 是否在確認 branch protection 後套用？ | apply | apply, defer | 是 | — |
 | medium | [workflow-patches](decisions/workflow-patches.md) | pending | workflow patch 手動套用或補 GitHub App Workflows 權限？ | app-permission | manual, app-permission, defer | 是 | — |
