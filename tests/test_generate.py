@@ -70,6 +70,8 @@ class GenerationTests(unittest.TestCase):
     def test_legacy_adapter_uses_only_current_ids_and_no_invented_times(self):
         files = g.build(self.root)
         legacy = json.loads(files[self.root / "views/legacy.json"])
+        self.assertFalse({"decisions_updated_at", "decision_counts", "decided_decisions",
+                          "superseded_keys"} & self.data.keys())
         self.assertIsNone(legacy["decisions_updated_at"])
         self.assertIs(legacy["read_only"], True)
         self.assertEqual(legacy["data_sha256"], hashlib.sha256(files[self.src].encode()).hexdigest())

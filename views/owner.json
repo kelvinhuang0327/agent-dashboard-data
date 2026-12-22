@@ -1,115 +1,18 @@
 {
  "view": "owner",
  "read_only": true,
- "data_sha256": "dad27264ed2de9ee610e39df1d2399a65b47b2e0f70bff9ee2058d80699583d2",
+ "data_sha256": "452b22281511ff02146663ff5aed6e9c00cd83bc8ac2888480263d97db907610",
  "schema_revision": "2.2",
- "updated_at": "2026-12-17T13:05:31+08:00",
- "stale_at": "2026-12-17T14:05:31+08:00",
+ "updated_at": "2026-12-22T14:53:27+08:00",
+ "stale_at": "2026-12-22T15:53:27+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",
   "behind/ahead vs main",
   "mergeable state"
  ],
- "count": 14,
+ "count": 15,
  "decisions": [
-  {
-   "id": "msa-844-845-merge",
-   "question": "MSA #844 與 #845 更動重疊，是否在解決衝突、逐張重查後串行合併？",
-   "status": "pending",
-   "priority": "high",
-   "live_checks": [
-    "head",
-    "base",
-    "required_checks",
-    "review",
-    "mergeable",
-    "behind"
-   ],
-   "owner_action_required": true,
-   "repo": "MathStatisticalAnalysis",
-   "target_repos": [
-    "kelvinhuang0327/MathStatisticalAnalysis"
-   ],
-   "options": [
-    {
-     "id": "merge",
-     "label": "串行合併"
-    },
-    {
-     "id": "wait",
-     "label": "等支線"
-    }
-   ],
-   "recommendation": "wait",
-   "decision_file": "decisions/msa-844-845-merge.md",
-   "next_step": "先驗 #844；#845 待新 main 上處理衝突、另核對 head、審查與所有必要檢查。不得用第一張的授權或綠燈替代第二張。",
-   "depends_on": [],
-   "blocks": [
-    "msa-842-843-update"
-   ],
-   "claimed_by": null,
-   "claim_expires_at": null,
-   "review_after": null,
-   "must_recheck_live": true,
-   "confidence": "reported",
-   "option_actions": {
-    "merge": "pr_merge",
-    "wait": "defer"
-   }
-  },
-  {
-   "id": "msa-842-843-update",
-   "question": "MSA #842、#843 是否逐張更新分支，再依最新 main 分開審核合併？",
-   "status": "pending",
-   "priority": "high",
-   "live_checks": [
-    "head",
-    "base",
-    "required_checks",
-    "review",
-    "mergeable",
-    "behind"
-   ],
-   "owner_action_required": true,
-   "repo": "MathStatisticalAnalysis",
-   "target_repos": [
-    "kelvinhuang0327/MathStatisticalAnalysis"
-   ],
-   "options": [
-    {
-     "id": "update-merge",
-     "label": "update 重跑後合併"
-    },
-    {
-     "id": "wait",
-     "label": "等支線"
-    }
-   ],
-   "recommendation": "update-merge",
-   "decision_file": "decisions/msa-842-843-update.md",
-   "next_step": "待上游收據；每次改 head 需重新驗證並取得相符授權，更新分支不等於核准合併。",
-   "depends_on": [
-    "msa-844-845-merge"
-   ],
-   "blocks": [],
-   "claimed_by": null,
-   "claim_expires_at": null,
-   "review_after": null,
-   "must_recheck_live": true,
-   "confidence": "reported",
-   "requires": [
-    {
-     "decision_id": "msa-844-845-merge",
-     "result": "merge",
-     "receipt_kind": "serial_merge_verified"
-    }
-   ],
-   "option_actions": {
-    "update-merge": "needs_review",
-    "wait": "defer"
-   }
-  },
   {
    "id": "mac-readonly-precheck",
    "question": "Mac 唯讀預檢是否執行（chain/排名/v2 預覽、空間與備份檢查，不寫入）？",
@@ -536,6 +439,136 @@
    }
   },
   {
+   "id": "fp-canonical-surface",
+   "question": "FamilyPlatform F1：哪個 surface 為 canonical？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "target",
+    "scope"
+   ],
+   "owner_action_required": true,
+   "repo": "FamilyPlatform",
+   "target_repos": [
+    "kelvinhuang0327/FamilyPlatform"
+   ],
+   "options": [
+    {
+     "id": "single-canonical",
+     "label": "指定單一 canonical surface"
+    },
+    {
+     "id": "keep-three",
+     "label": "維持三個 surface 並存"
+    },
+    {
+     "id": "defer",
+     "label": "暫緩並先做遷移演練"
+    }
+   ],
+   "recommendation": "defer",
+   "decision_file": "decisions/fp-canonical-surface.md",
+   "next_step": "維持現況；決定前只做設計與 synthetic 演練。",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "single-canonical": "needs_review",
+    "keep-three": "needs_review",
+    "defer": "defer"
+   }
+  },
+  {
+   "id": "in-native-signing-release",
+   "question": "InnovativeNovels C4：iOS/Android 簽章發行如何驗收？",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "target",
+    "scope"
+   ],
+   "owner_action_required": true,
+   "repo": "InnovativeNovels",
+   "target_repos": [
+    "kelvinhuang0327/InnovativeNovels"
+   ],
+   "options": [
+    {
+     "id": "mac-signing-release",
+     "label": "Mac 批次遷移並做簽章驗收"
+    },
+    {
+     "id": "stay-capacitor-8",
+     "label": "維持 Capacitor 8，暫不發行"
+    },
+    {
+     "id": "partial-platform",
+     "label": "只做一個平台"
+    }
+   ],
+   "recommendation": "stay-capacitor-8",
+   "decision_file": "decisions/in-native-signing-release.md",
+   "next_step": "維持待裁定；不放行原生簽章發行或依賴升級。",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "mac-signing-release": "needs_review",
+    "stay-capacitor-8": "needs_review",
+    "partial-platform": "needs_review"
+   }
+  },
+  {
+   "id": "dashboard-alignment-repair-or-pause-sync",
+   "question": "儀表板與共讀 repo 對齊修復或先暫停同步",
+   "status": "pending",
+   "priority": "high",
+   "live_checks": [
+    "target",
+    "scope"
+   ],
+   "owner_action_required": true,
+   "repo": null,
+   "target_repos": [],
+   "options": [
+    {
+     "id": "block-sync-repair-alignment",
+     "label": "先擋同步，再修復對齊 v2.2"
+    },
+    {
+     "id": "pause-sync-only",
+     "label": "只暫停同步，不修模型"
+    },
+    {
+     "id": "maintain-sync",
+     "label": "維持現行同步"
+    }
+   ],
+   "recommendation": "block-sync-repair-alignment",
+   "decision_file": "decisions/dashboard-alignment-repair-or-pause-sync.md",
+   "next_step": "等待 Owner 裁定同步處置；對齊前以 decisions[] 為準。",
+   "depends_on": [],
+   "blocks": [],
+   "claimed_by": null,
+   "claim_expires_at": null,
+   "review_after": null,
+   "must_recheck_live": true,
+   "confidence": "reported",
+   "option_actions": {
+    "block-sync-repair-alignment": "needs_review",
+    "pause-sync-only": "needs_review",
+    "maintain-sync": "needs_review"
+   }
+  },
+  {
    "id": "ci-patch-branch-protection",
    "question": "SPS/IN CI patch 是否在確認 branch protection 後套用？",
    "status": "pending",
@@ -626,33 +659,36 @@
    }
   },
   {
-   "id": "moneymarket-ai-path",
-   "question": "MoneyMarket .ai context 文件本機路徑如何處置？",
+   "id": "in-journeys-in-ci",
+   "question": "InnovativeNovels A4：Journeys 是否納入 CI？",
    "status": "pending",
-   "priority": "low",
+   "priority": "medium",
    "live_checks": [
     "target",
-    "scope",
-    "source_fingerprint"
+    "scope"
    ],
    "owner_action_required": true,
-   "repo": "MoneyMarketStrategies",
+   "repo": "InnovativeNovels",
    "target_repos": [
-    "kelvinhuang0327/MoneyMarketStrategies"
+    "kelvinhuang0327/InnovativeNovels"
    ],
    "options": [
     {
-     "id": "redact",
-     "label": "移除/遮蔽路徑"
+     "id": "measure-then-decide",
+     "label": "先量測再裁定"
     },
     {
-     "id": "keep",
-     "label": "保留"
+     "id": "exclude-ci",
+     "label": "不納入 CI"
+    },
+    {
+     "id": "nightly",
+     "label": "僅 nightly"
     }
    ],
-   "recommendation": "redact",
-   "decision_file": "decisions/moneymarket-ai-path.md",
-   "next_step": "裁定後修改",
+   "recommendation": "measure-then-decide",
+   "decision_file": "decisions/in-journeys-in-ci.md",
+   "next_step": "維持待裁定；先量測時長增量與穩定性。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -661,8 +697,9 @@
    "must_recheck_live": true,
    "confidence": "reported",
    "option_actions": {
-    "redact": "needs_review",
-    "keep": "needs_review"
+    "measure-then-decide": "needs_review",
+    "exclude-ci": "needs_review",
+    "nightly": "needs_review"
    }
   }
  ]

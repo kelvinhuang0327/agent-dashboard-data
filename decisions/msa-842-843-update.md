@@ -1,12 +1,12 @@
 # msa-842-843-update
 
-v2.2 · 2026-12-17T13:05:31+08:00 · 自 **2026-12-17T14:05:31+08:00** 起過期（含）
+v2.2 · 2026-12-22T14:53:27+08:00 · 自 **2026-12-22T15:53:27+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `dad27264ed2de9ee610e39df1d2399a65b47b2e0f70bff9ee2058d80699583d2`
+`data/dashboard.json` SHA-256: `452b22281511ff02146663ff5aed6e9c00cd83bc8ac2888480263d97db907610`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
-- `status`: pending
+- `status`: superseded
 - `priority`: high
 - `repo`: MathStatisticalAnalysis
 - `target_repos`: kelvinhuang0327/MathStatisticalAnalysis
@@ -15,7 +15,7 @@ v2.2 · 2026-12-17T13:05:31+08:00 · 自 **2026-12-17T14:05:31+08:00** 起過期
 - `recommendation`: update-merge
 - `option_actions`: {"update-merge": "needs&#95;review", "wait": "defer"}
 - `result`: —
-- `owner_action_required`: True
+- `owner_action_required`: False
 - `decided_by`: —
 - `decider_model`: —
 - `recorded_by`: Muse (小黃)
@@ -24,8 +24,7 @@ v2.2 · 2026-12-17T13:05:31+08:00 · 自 **2026-12-17T14:05:31+08:00** 起過期
 - `decided_at`: —
 - `authorization_scope`: —
 - `confidence`: reported
-- `requires`: {"decision&#95;id": "msa-844-845-merge", "receipt&#95;kind": "serial&#95;merge&#95;verified", "result": "merge"}
-- `depends_on`: msa-844-845-merge
+- `depends_on`: —
 - `blocks`: —
 - `supersedes`: —
 - `superseded_by`: —
@@ -34,8 +33,9 @@ v2.2 · 2026-12-17T13:05:31+08:00 · 自 **2026-12-17T14:05:31+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: head, base, required&#95;checks, review, mergeable, behind
-- `next_step`: 待上游收據；每次改 head 需重新驗證並取得相符授權，更新分支不等於核准合併。
+- `next_step`: 舊 #842/#843 協調題已過時；不代表批准任何目前或後續 PR。
 
 ## Evidence
 
-- GitHub check 2026-12-17: base d51d27c, main 177e0ac
+- owner direction in task request 2026-12-19: obsolete PR coordination card
+- Live GitHub snapshot lists current MSA Open PRs #885–#889; the old #842–#845 set is no longer the current set.
