@@ -11,7 +11,7 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 UNITS = {"seven-repo-88": "task", "formal-acceptance-gates": "gate"}
 GATE_REPOS = {"MathStatisticalAnalysis", "MatchAnalysis", "MoneyMarketStrategies",
               "number-pattern-research", "InnovativeNovels", "Healthy", "FamilyPlatform"}
-ACTIVE = {"done", "pending", "blocked", "failed"}
+ACTIVE = {"done", "pending", "not_started", "blocked", "failed"}
 EXCLUDED = {"skipped", "superseded"}
 STATES = ACTIVE | EXCLUDED | {"unknown"}
 

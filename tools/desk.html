@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-src 'none'">
+<title>任務與裁定 · Agent Dashboard</title>
+<style>
+:root{--paper:#fff;--soft:#f1f5f5;--line:#dde5e6;--ink:#152f3a;--sub:#546b74;--teal:#006c61;--tint:#e0f3ed}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f4f7f8;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}button,input,select,textarea{border:1px solid #c9d7db;background:white;padding:8px 13px;border-radius:9px;max-width:100%}
+button{font-weight:550;font-size:14px}button:hover{background:var(--soft)}button:disabled{opacity:.48;cursor:default}
+button.main{background:var(--teal);color:white;border-color:var(--teal)}button.main:hover{background:#00554e}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #67b4ae}
+header{background:#102f3c;color:#fff}header>div,main,footer{width:min(1320px,94%);margin:auto}
+header>div,.row,.spread,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}
+header>div{min-height:68px;gap:26px}nav{gap:4px}header button{border:0;background:none;color:#c1d3da;padding:8px 14px}
+header button[aria-current=true],header button:hover{background:#2c4b56;color:white}
+.brand{font-size:19px;letter-spacing:.02em}.brand:before{content:"";display:inline-block;width:8px;height:16px;border-left:5px solid #54c8ac;border-right:5px solid #91d5cc;border-radius:2px;margin-right:12px;vertical-align:-1px}
+#mode{margin-left:auto;color:#b3d9d5;font-size:13px}
+main{padding:24px 0 12px}h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:.015em}h2{font-size:19px;line-height:1.55}h3{font-size:15px}
+small,.muted,footer{font-size:13px;color:var(--sub)}small{display:block;margin:4px 0}code,pre{overflow-wrap:anywhere;white-space:pre-wrap;font:12px/1.55 ui-monospace,monospace}
+.note{color:#88540f;background:#fff2d9;padding:5px 11px;font-size:13px;border-radius:7px}
+.stats,.sources{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0}
+.stats button,.box,.sources>div{border:1px solid var(--line);border-radius:13px;background:var(--paper);box-shadow:0 1px 2px #0e394005;min-width:0}
+.stats button{text-align:left;padding:13px 18px;color:var(--sub)}.stats b{display:block;color:var(--ink);font-size:26px;font-variant-numeric:tabular-nums}
+.stats button.active,.filters button.active{border-color:var(--teal);background:var(--tint);color:var(--teal)}
+.stats button.active b{color:var(--teal)}.stats button:hover{border-color:#8ebeb6}
+.work{display:grid;grid-template-columns:minmax(300px,42fr) minmax(340px,58fr);gap:18px;align-items:start}
+.box{overflow-wrap:anywhere;overflow:hidden}.pad,.sources>div{padding:19px}.list{max-height:calc(100vh - 315px);min-height:190px;overflow:auto}
+.item{display:block;width:100%;border:0;border-top:1px solid #e4eaec;border-radius:0;text-align:left;padding:14px 18px;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.item.selected{background:#eaf5f3;box-shadow:inset 4px 0 var(--teal)}.item span,.item small{font-size:12px}.item div{margin-bottom:4px}
+.filters{padding:13px 15px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.filters button{font-size:13px;padding:6px 9px}.filters input{font-size:14px;flex:1;min-width:145px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:6px;background:#e9eff3;color:#466171}
+.warn{color:#8c500e;background:#fcf0d9}.good{color:#026257;background:var(--tint)}.bad{color:#a73d26;background:#fde9e3}
+.rule{border-top:1px solid var(--line);margin:18px 0}.stack>*+*{margin-top:12px}.subbox{padding:14px 15px;background:#f2f6f7;border-radius:10px}
+.detail{padding:22px 24px}.choice{display:flex;gap:12px;align-items:center;margin:7px 0}.choice code{background:#f0f4f5;padding:4px 7px;border-radius:5px}
+summary{color:var(--teal);font-size:14px}label{display:block;font-size:14px}label>input[type=text],textarea{width:100%;margin-top:5px}textarea{resize:vertical;min-height:85px}input[type=checkbox]{accent-color:var(--teal)}
+#message:not(:empty){padding:10px 16px;background:#e5f3f0;color:#1a564d;border-bottom:1px solid var(--line);text-align:center}
+footer{padding:0 0 28px}.smallgap{margin:16px 0}.hidden,[hidden]{display:none!important}
+@media(max-width:950px){.work{grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:12px}.detail,.pad,.sources>div{padding:14px}.stats button{padding:10px}header>div{gap:8px;padding:10px 0}.sources{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){.work{grid-template-columns:1fr}.list{max-height:260px;min-height:0}.stats,.sources{gap:5px}.stats button{font-size:12px;padding:8px 6px}.stats b{font-size:22px}.sources{grid-template-columns:repeat(2,1fr)}nav{order:3;width:100%;gap:0}header button{padding:6px 8px;font-size:13px}h1{font-size:22px}main{padding-top:14px}.item{padding:10px 14px}}
+.task-sort{width:100%;gap:4px;padding-top:8px;border-top:1px solid var(--line)}
+.task-sort button{border:0;padding:4px 6px;color:var(--teal)}
+.filters input[type=date]{min-width:110px;padding:4px 6px}
+.filters input[type=checkbox]{min-width:0}
+.repo-header{background:var(--soft);font-weight:650;color:var(--teal)}
+</style></head>
+<body><header><div><strong class="brand">任務與裁定</strong><nav id="tabs"></nav><span id="mode">共用唯讀</span></div></header>
+<div id="message" role="status"></div>
+<main><div class="spread"><div><h1 id="title">裁定中心</h1><small id="stamp"></small></div><div id="age"></div></div>
+<div id="counts"></div>
+<div class="work" id="work"><div class="box"><div class="filters" id="filters"></div><div id="list" class="list"></div></div>
+<div class="box detail stack" id="detail"></div></div><div class="stack" id="extra"></div>
+</main><footer id="foot"></footer>
+<script type="application/json" id="packet">{{SNAPSHOT}}</script>
+<script>{{CODE}}</script></body></html>
