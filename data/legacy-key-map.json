@@ -1,0 +1,19 @@
+{
+  "msa-ranking-recalc-and-biglotto-v2-write": [
+    "mac-chain-execute",
+    "mac-ranking-recalc",
+    "mac-lotto-v2-write"
+  ],
+  "mms-ai-local-path": ["moneymarket-ai-path"],
+  "backup-key-custody-fp-healthy": ["key-custody-a"],
+  "merge-gate-a-or-b": ["merge-gate-a"],
+  "sps-123-recreate-wait-or-manual-upgrade": ["sps123-next"],
+  "mac-batch-acceptance": ["mac-batch"],
+  "msa-lotto-replay-push": ["biglotto-replay-push"],
+  "wordgame-description-and-license": ["wordgame-description-license"],
+  "msa-final-test-release": ["msa-final-test-run"],
+  "wordgame-w9-w12-skip": ["wordgame-task7-skip"],
+  "msa-evolution-engine-exclusion": ["evolution-engine-excluded"],
+  "msa-holdout-freeze-539-powerlotto": ["holdout-frozen"],
+  "wordgame-public-repo": ["wordgame-public"]
+}
