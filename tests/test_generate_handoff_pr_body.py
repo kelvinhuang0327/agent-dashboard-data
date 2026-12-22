@@ -29,16 +29,16 @@ class GenerateHandoffPRBodyTests(unittest.TestCase):
         )
 
     def test_skip_checks_is_explicit(self) -> None:
-        result = self.run_cli("--base", "3ed1bd9", "--head", "HEAD", "--skip-checks")
+        result = self.run_cli("--base", "HEAD", "--head", "HEAD", "--skip-checks")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("NOT RUN", result.stdout)
 
     def test_markdown_and_json_have_expected_structure(self) -> None:
-        md = self.run_cli("--base", "3ed1bd9", "--head", "HEAD", "--skip-checks")
+        md = self.run_cli("--base", "HEAD", "--head", "HEAD", "--skip-checks")
         self.assertEqual(md.returncode, 0, md.stderr)
         self.assertIn("### Changed files", md.stdout)
         self.assertIn("Changed files", md.stdout)
-        js = self.run_cli("--base", "3ed1bd9", "--head", "HEAD", "--skip-checks", "--json")
+        js = self.run_cli("--base", "HEAD", "--head", "HEAD", "--skip-checks", "--json")
         self.assertEqual(js.returncode, 0, js.stderr)
         data = json.loads(js.stdout)
         self.assertEqual(set(data), {"base_sha", "head_sha", "merge_tree_clean", "files", "checks"})
@@ -59,7 +59,7 @@ class GenerateHandoffPRBodyTests(unittest.TestCase):
         self.assertEqual(stdout.getvalue(), "")
 
     def test_current_worktree_output_has_no_local_path_leak(self) -> None:
-        result = self.run_cli("--base", "3ed1bd9", "--head", "HEAD", "--skip-checks")
+        result = self.run_cli("--base", "HEAD", "--head", "HEAD", "--skip-checks")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(generator.safe_output(result.stdout))
 
