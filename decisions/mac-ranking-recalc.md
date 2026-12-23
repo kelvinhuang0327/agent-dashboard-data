@@ -1,12 +1,12 @@
 # mac-ranking-recalc
 
-v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
-- `status`: pending
+- `status`: superseded
 - `priority`: high
 - `repo`: MathStatisticalAnalysis
 - `target_repos`: kelvinhuang0327/MathStatisticalAnalysis
@@ -15,7 +15,7 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 - `recommendation`: defer
 - `option_actions`: {"defer": "defer", "write": "mac&#95;write"}
 - `result`: —
-- `owner_action_required`: True
+- `owner_action_required`: False
 - `decided_by`: —
 - `decider_model`: —
 - `recorded_by`: SK (v2.2 migration)
@@ -34,7 +34,7 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: capacity, lease, source&#95;fingerprint, destination
-- `next_step`: A 類，待 Owner 確認：「排行在讀取時依串接結果計算，不需要重算寫入裁定，本卡結案」。
+- `next_step`: 已結案。沒有重算寫入步驟；本列不授權任何寫入。
 
 ## Evidence
 
@@ -45,3 +45,4 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 - 2026-12-23 查證（A 類）：沒有另外的正式排名寫入步驟。官方排行以唯讀方式讀回放庫，讀取當下套用串接結果再計算。
 - 2026-12-23 讀取端與排行修正 PR： https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/975 https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/885
 - 2026-12-23 本機唯讀紀錄（不公開原檔）：main 上的排行程式 replay&#95;official&#95;ranking.py 以唯讀模式開庫；串接後 12-23 已實測六個排行窗，覆蓋 453/517。此覆蓋率不代表策略有效。
+- 2026-12-23 Owner 在對話確認 D22F 的 A 類結案句：「排行在讀取時依串接結果計算，不需要重算寫入裁定，本卡結案。」由 Claude 登錄。

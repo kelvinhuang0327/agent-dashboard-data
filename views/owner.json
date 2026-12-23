@@ -1,17 +1,17 @@
 {
  "view": "owner",
  "read_only": true,
- "data_sha256": "a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421",
+ "data_sha256": "5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e",
  "schema_revision": "2.2",
- "updated_at": "2026-12-23T13:08:41+08:00",
- "stale_at": "2026-12-23T14:08:41+08:00",
+ "updated_at": "2026-12-23T13:34:42+08:00",
+ "stale_at": "2026-12-23T14:34:42+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",
   "behind/ahead vs main",
   "mergeable state"
  ],
- "count": 14,
+ "count": 11,
  "decisions": [
   {
    "id": "mac-readonly-precheck",
@@ -55,106 +55,6 @@
    "confidence": "reported",
    "option_actions": {
     "precheck": "mac_precheck",
-    "defer": "defer"
-   }
-  },
-  {
-   "id": "mac-chain-execute",
-   "question": "MSA：是否執行 85 組正式串接？",
-   "status": "pending",
-   "priority": "high",
-   "live_checks": [
-    "capacity",
-    "lease",
-    "source_fingerprint",
-    "destination"
-   ],
-   "owner_action_required": true,
-   "repo": "MathStatisticalAnalysis",
-   "target_repos": [
-    "kelvinhuang0327/MathStatisticalAnalysis"
-   ],
-   "options": [
-    {
-     "id": "write",
-     "label": "僅執行已核對的串接"
-    },
-    {
-     "id": "defer",
-     "label": "暫緩"
-    }
-   ],
-   "recommendation": "defer",
-   "decision_file": "decisions/mac-chain-execute.md",
-   "next_step": "A 類，待 Owner 確認：「85 組串接已由 12-16 與 12-18 的正式串接涵蓋，本卡結案、不重跑」。略過的 cohort 不在本卡授權內。",
-   "depends_on": [
-    "mac-readonly-precheck"
-   ],
-   "blocks": [],
-   "claimed_by": null,
-   "claim_expires_at": null,
-   "review_after": null,
-   "must_recheck_live": true,
-   "confidence": "unverified",
-   "requires": [
-    {
-     "decision_id": "mac-readonly-precheck",
-     "result": "precheck",
-     "receipt_kind": "precheck_passed"
-    }
-   ],
-   "option_actions": {
-    "write": "mac_write",
-    "defer": "defer"
-   }
-  },
-  {
-   "id": "mac-ranking-recalc",
-   "question": "MSA：是否對已核對的串接結果重算正式排名？",
-   "status": "pending",
-   "priority": "high",
-   "live_checks": [
-    "capacity",
-    "lease",
-    "source_fingerprint",
-    "destination"
-   ],
-   "owner_action_required": true,
-   "repo": "MathStatisticalAnalysis",
-   "target_repos": [
-    "kelvinhuang0327/MathStatisticalAnalysis"
-   ],
-   "options": [
-    {
-     "id": "write",
-     "label": "僅重算指定排名"
-    },
-    {
-     "id": "defer",
-     "label": "暫緩"
-    }
-   ],
-   "recommendation": "defer",
-   "decision_file": "decisions/mac-ranking-recalc.md",
-   "next_step": "A 類，待 Owner 確認：「排行在讀取時依串接結果計算，不需要重算寫入裁定，本卡結案」。",
-   "depends_on": [
-    "mac-readonly-precheck"
-   ],
-   "blocks": [],
-   "claimed_by": null,
-   "claim_expires_at": null,
-   "review_after": null,
-   "must_recheck_live": true,
-   "confidence": "unverified",
-   "requires": [
-    {
-     "decision_id": "mac-readonly-precheck",
-     "result": "precheck",
-     "receipt_kind": "precheck_passed"
-    }
-   ],
-   "option_actions": {
-    "write": "mac_write",
     "defer": "defer"
    }
   },
@@ -614,50 +514,6 @@
     "manual": "needs_review",
     "app-permission": "needs_review",
     "defer": "defer"
-   }
-  },
-  {
-   "id": "in-journeys-in-ci",
-   "question": "InnovativeNovels A4：Journeys 是否納入 CI？",
-   "status": "pending",
-   "priority": "medium",
-   "live_checks": [
-    "target",
-    "scope"
-   ],
-   "owner_action_required": true,
-   "repo": "InnovativeNovels",
-   "target_repos": [
-    "kelvinhuang0327/InnovativeNovels"
-   ],
-   "options": [
-    {
-     "id": "measure-then-decide",
-     "label": "先量測再裁定"
-    },
-    {
-     "id": "exclude-ci",
-     "label": "不納入 CI"
-    },
-    {
-     "id": "nightly",
-     "label": "僅 nightly"
-    }
-   ],
-   "recommendation": "measure-then-decide",
-   "decision_file": "decisions/in-journeys-in-ci.md",
-   "next_step": "A 類，待 Owner 確認：「Journeys 已在每支 PR 的 CI 執行，維持現狀，本卡不適用並結案」。現有三個選項沒有「已納入」這一項。",
-   "depends_on": [],
-   "blocks": [],
-   "claimed_by": null,
-   "claim_expires_at": null,
-   "review_after": null,
-   "must_recheck_live": true,
-   "confidence": "reported",
-   "option_actions": {
-    "measure-then-decide": "needs_review",
-    "exclude-ci": "needs_review",
-    "nightly": "needs_review"
    }
   }
  ]

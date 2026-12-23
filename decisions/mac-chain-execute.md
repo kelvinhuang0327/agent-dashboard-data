@@ -1,12 +1,12 @@
 # mac-chain-execute
 
-v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
-- `status`: pending
+- `status`: superseded
 - `priority`: high
 - `repo`: MathStatisticalAnalysis
 - `target_repos`: kelvinhuang0327/MathStatisticalAnalysis
@@ -15,7 +15,7 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 - `recommendation`: defer
 - `option_actions`: {"defer": "defer", "write": "mac&#95;write"}
 - `result`: —
-- `owner_action_required`: True
+- `owner_action_required`: False
 - `decided_by`: —
 - `decider_model`: —
 - `recorded_by`: SK (v2.2 migration)
@@ -34,7 +34,7 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: capacity, lease, source&#95;fingerprint, destination
-- `next_step`: A 類，待 Owner 確認：「85 組串接已由 12-16 與 12-18 的正式串接涵蓋，本卡結案、不重跑」。略過的 cohort 不在本卡授權內。
+- `next_step`: 已結案。不重跑串接；本列不授權任何寫入。
 
 ## Evidence
 
@@ -45,3 +45,4 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 - 2026-12-23 查證（A 類）：串接工具 #784 為 85 個多版本 cohort 而做；#801 記載 116 條串接、退役 214 個版本、略過 92 個。
 - 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/784 https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/801
 - 2026-12-23 本機唯讀併庫紀錄（不公開原檔）：正式串接實際執行過兩次，皆經終端機確認並先備份。12-16 串 116 組（退役 214、略過 92）；12-18 串 141 組（退役 321、略過 89）。沒有剛好 85 組的批次。
+- 2026-12-23 Owner 在對話確認 D22F 的 A 類結案句：「85 組串接已由 12-16 與 12-18 的正式串接涵蓋，本卡結案、不重跑。」由 Claude 登錄。

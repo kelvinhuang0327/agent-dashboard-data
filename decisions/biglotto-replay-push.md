@@ -1,12 +1,12 @@
 # biglotto-replay-push
 
-v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
-- `status`: blocked
+- `status`: superseded
 - `priority`: medium
 - `repo`: MathStatisticalAnalysis
 - `target_repos`: kelvinhuang0327/MathStatisticalAnalysis
@@ -33,7 +33,7 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: head, base, required&#95;checks, review, mergeable, behind
-- `next_step`: A 類，待 Owner 確認：「大樂透配對回放工具已由 #854 併入 main，8efa357 不需再推送，本卡結案」。
+- `next_step`: 議題失效：工具已由 #854 併入。不再推送 8efa357。
 
 ## Evidence
 
@@ -44,3 +44,4 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 - 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/854
 - 2026-12-23 底冊歷史：舊清單在 2026-12-17 曾記「推送」；該舊列不等於合併，本次依 #854 的合併事實判斷。
 - 2026-12-23 舊清單版本： https://github.com/kelvinhuang0327/agent-dashboard-data/blob/efd752e3bfbfb4aa00998028ebc07147f2a45de2/data/dashboard.json
+- 2026-12-23 Owner 在對話確認 D22F 的 A 類結案句：「大樂透配對回放工具已由 MathStatisticalAnalysis#854 併入 main，8efa357 不需再推送，本卡結案。」由 Claude 登錄。

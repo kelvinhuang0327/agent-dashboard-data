@@ -1,10 +1,10 @@
 {
  "view": "acceptance",
  "read_only": true,
- "data_sha256": "a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421",
+ "data_sha256": "5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e",
  "schema_revision": "2.2",
- "updated_at": "2026-12-23T13:08:41+08:00",
- "stale_at": "2026-12-23T14:08:41+08:00",
+ "updated_at": "2026-12-23T13:34:42+08:00",
+ "stale_at": "2026-12-23T14:34:42+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",

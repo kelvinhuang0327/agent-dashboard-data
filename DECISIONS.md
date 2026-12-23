@@ -1,14 +1,14 @@
 # 裁定簡報
 
-v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 本頁由 [decisions 陣列](data/dashboard.json) 產生。請勿將外部簡報或相容欄位寫回主檔。
 
-共 **46** 筆，其中已裁定 22、待裁定 15、待驗收 0、受阻 1、被取代 8。
+共 **46** 筆，其中已裁定 23、待裁定 11、待驗收 0、受阻 0、被取代 12。
 
-[需 Owner 處理 14](views/owner.json) · [協調者：全部未結 16](views/coordinator.json) · [待驗收 0](views/acceptance.json)（視圖有重疊，不可相加）
+[需 Owner 處理 11](views/owner.json) · [協調者：全部未結 11](views/coordinator.json) · [待驗收 0](views/acceptance.json)（視圖有重疊，不可相加）
 
 唯讀快照。建議不等於核准，認領不等於授權；到期後只能參考歷史。行動前必須重查：open PR list, checks, behind/ahead vs main, mergeable state。
 
@@ -17,8 +17,6 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 | 優先 | ID | 狀態 | 問題 | 建議（非核准） | 選項 | 需 Owner | 依賴 |
 |---|---|---|---|---|---|---|---|
 | high | [mac-readonly-precheck](decisions/mac-readonly-precheck.md) | pending | Mac 唯讀預檢是否執行（chain/排名/v2 預覽、空間與備份檢查，不寫入）？ | precheck | precheck, defer | 是 | — |
-| high | [mac-chain-execute](decisions/mac-chain-execute.md) | pending | MSA：是否執行 85 組正式串接？ | defer | write, defer | 是 | mac-readonly-precheck |
-| high | [mac-ranking-recalc](decisions/mac-ranking-recalc.md) | pending | MSA：是否對已核對的串接結果重算正式排名？ | defer | write, defer | 是 | mac-readonly-precheck |
 | high | [mac-lotto-v2-write](decisions/mac-lotto-v2-write.md) | pending | MSA：是否將大樂透 v2 寫入指定暫存庫？ | defer | write, defer | 是 | mac-readonly-precheck |
 | high | [mac-p2-inventory](decisions/mac-p2-inventory.md) | pending | MSA P2：是否只在 Mac 產生本機唯讀清單？ | defer | inventory, defer | 是 | — |
 | high | [mac-p2-copy-view](decisions/mac-p2-copy-view.md) | pending | MSA P2：是否建立指定範圍的唯讀複本或檢視？ | defer | copy&#95;view, defer | 是 | mac-p2-inventory |
@@ -27,11 +25,8 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 | high | [mac-healthy-keychain](decisions/mac-healthy-keychain.md) | pending | Healthy：是否在 Mac 單獨進行合成資料 Keychain 復原演練？ | defer | drill, defer | 是 | — |
 | high | [fp-canonical-surface](decisions/fp-canonical-surface.md) | pending | FamilyPlatform F1：哪個 surface 為 canonical？ | defer | single-canonical, keep-three, defer | 是 | — |
 | high | [in-native-signing-release](decisions/in-native-signing-release.md) | pending | InnovativeNovels C4：iOS/Android 簽章發行如何驗收？ | stay-capacitor-8 | mac-signing-release, stay-capacitor-8, partial-platform | 是 | — |
-| medium | [biglotto-replay-push](decisions/biglotto-replay-push.md) | blocked | 大樂透配對回放工具本機完成，429 冷卻後推送合併？ | push | push, hold | 否 | — |
 | medium | [ci-patch-branch-protection](decisions/ci-patch-branch-protection.md) | pending | SPS/IN CI patch 是否在確認 branch protection 後套用？ | apply | apply, defer | 是 | — |
 | medium | [workflow-patches](decisions/workflow-patches.md) | pending | workflow patch 手動套用或補 GitHub App Workflows 權限？ | app-permission | manual, app-permission, defer | 是 | — |
-| medium | [in-journeys-in-ci](decisions/in-journeys-in-ci.md) | pending | InnovativeNovels A4：Journeys 是否納入 CI？ | measure-then-decide | measure-then-decide, exclude-ci, nightly | 是 | — |
-| low | [in-workers2-stability](decisions/in-workers2-stability.md) | pending | IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？ | keep-if-clean | keep-if-clean, rollback | 否 | — |
 
 ## 裁定紀錄
 
@@ -52,17 +47,22 @@ v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期
 | [msa-final-test-run](decisions/msa-final-test-run.md) | decided | synthetic-only | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [wordgame-description-license](decisions/wordgame-description-license.md) | decided | A-reserve | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [msa-draft-acceptance](decisions/msa-draft-acceptance.md) | superseded | — | — | — | Muse (小黃) | unknown | — | — |
+| [biglotto-replay-push](decisions/biglotto-replay-push.md) | superseded | — | — | — | Muse (小黃) | unknown | — | — |
 | [moneymarket-ai-path](decisions/moneymarket-ai-path.md) | decided | redact | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [msa-769-close](decisions/msa-769-close.md) | superseded | — | — | — | Muse (小黃) | unknown | — | — |
+| [in-workers2-stability](decisions/in-workers2-stability.md) | decided | keep-if-clean | owner (Kelvin) | unknown | Claude | Claude Sonnet 5.6 | 2026-12-23T13:34:42+08:00 | — |
 | [mac-batch](decisions/mac-batch.md) | superseded | — | — | — | Muse (小黃) | unknown | — | mac-readonly-precheck, mac-v2-write, mac-p2-copy, mac-keychain-acceptance |
 | [mac-v2-write](decisions/mac-v2-write.md) | superseded | — | — | — | Muse (小黃) | unknown | — | mac-chain-execute, mac-ranking-recalc, mac-lotto-v2-write |
 | [mac-p2-copy](decisions/mac-p2-copy.md) | superseded | — | — | — | Muse (小黃) | unknown | — | mac-p2-inventory, mac-p2-copy-view, mac-p2-execute |
 | [mac-keychain-acceptance](decisions/mac-keychain-acceptance.md) | superseded | — | — | — | Muse (小黃) | unknown | — | mac-fp-keychain, mac-healthy-keychain |
+| [mac-chain-execute](decisions/mac-chain-execute.md) | superseded | — | — | — | SK (v2.2 migration) | gpt-6.3-astra | — | — |
+| [mac-ranking-recalc](decisions/mac-ranking-recalc.md) | superseded | — | — | — | SK (v2.2 migration) | gpt-6.3-astra | — | — |
 | [fp-non-loopback-tls](decisions/fp-non-loopback-tls.md) | decided | loopback-only | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [healthy-real-corpus-policy](decisions/healthy-real-corpus-policy.md) | decided | synthetic-only | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [healthy-license](decisions/healthy-license.md) | decided | rights-reserved-changelog | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [healthy-node-pin-relax](decisions/healthy-node-pin-relax.md) | decided | lock-24.18.0 | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [healthy-production-tls-positioning](decisions/healthy-production-tls-positioning.md) | decided | local-only | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
+| [in-journeys-in-ci](decisions/in-journeys-in-ci.md) | superseded | — | — | — | Codex | GPT-6 | — | — |
 | [ma-void-archive-wording](decisions/ma-void-archive-wording.md) | decided | adr-annotation | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [ma-scope-expansion-scheduler-db-kelly](decisions/ma-scope-expansion-scheduler-db-kelly.md) | decided | no-expansion | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |
 | [wordgame-evidence-email-retention](decisions/wordgame-evidence-email-retention.md) | decided | retain-unchanged | owner (Kelvin) | unknown | Codex | GPT-6 | 2026-12-19T18:04:17+08:00 | — |

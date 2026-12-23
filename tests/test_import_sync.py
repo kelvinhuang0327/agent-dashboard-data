@@ -47,6 +47,12 @@ class ImportSyncTests(unittest.TestCase):
             shutil.copy2(ROOT / name, self.root / name)
         self.dashboard_path = self.root / "data/dashboard.json"
         self.map = load_data(ROOT / "data/legacy-key-map.json")
+        # These tests need an open row as their sample. Reopen it in the temporary
+        # copy so a real ruling on the live board does not change what they cover.
+        data = load_data(self.dashboard_path)
+        sample = next(row for row in data["decisions"] if row["id"] == "in-journeys-in-ci")
+        sample.update(status="pending", owner_action_required=True)
+        self.dashboard_path.write_text(generate.encode(generate.derive(data)), encoding="utf-8")
 
     def dashboard(self):
         return load_data(self.dashboard_path)
@@ -58,7 +64,7 @@ class ImportSyncTests(unittest.TestCase):
 
     def test_report_only_classifies_all_26_historical_items(self):
         legacy = load_data(FIXTURE)
-        reports, _ = importer.classify(legacy, load_data(ROOT / "data/dashboard.json"), self.map)
+        reports, _ = importer.classify(legacy, self.dashboard(), self.map)
         self.assertEqual(len(reports), 26)
         self.assertEqual({row["key"] for row in reports},
                          {row["key"] for group in (legacy["pending_decisions"],

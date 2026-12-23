@@ -1,10 +1,10 @@
 {
-  "sha256": "7da9c4b122608e524e318ec15851a8af07b382919d1d69d9d0a7b5297e8e1958",
+  "sha256": "f4c0f4edbc85a5734e4bfbb35a1e2b21d007dbd69a8aac42ddeb28e0b35de170",
   "snapshot": {
     "read_only": true,
     "format": 1,
-    "updated_at": "2026-12-23T13:08:41+08:00",
-    "stale_at": "2026-12-23T14:08:41+08:00",
+    "updated_at": "2026-12-23T13:34:42+08:00",
+    "stale_at": "2026-12-23T14:34:42+08:00",
     "decisions": [
       {
         "id": "merge-gate-a",
@@ -622,7 +622,7 @@
         "id": "biglotto-replay-push",
         "question": "大樂透配對回放工具本機完成，429 冷卻後推送合併？",
         "repo": "MathStatisticalAnalysis",
-        "status": "blocked",
+        "status": "superseded",
         "options": [
           {
             "id": "push",
@@ -637,7 +637,7 @@
         "result": null,
         "recommendation": "push",
         "depends_on": [],
-        "next_step": "A 類，待 Owner 確認：「大樂透配對回放工具已由 #854 併入 main，8efa357 不需再推送，本卡結案」。",
+        "next_step": "議題失效：工具已由 #854 併入。不再推送 8efa357。",
         "decided_at": null,
         "target_repos": [
           "kelvinhuang0327/MathStatisticalAnalysis"
@@ -649,7 +649,8 @@
           "2026-12-23 查證（A 類）：大樂透配對回放工具已由 #854 併入 main（2026-12-18，PR 記載 8 個測試通過）。原提交 8efa357 在 GitHub 與本機主 repo 都查無，內容由 #854 取代。",
           "證據連結留在原底冊，未確認可公開。",
           "2026-12-23 底冊歷史：舊清單在 2026-12-17 曾記「推送」；該舊列不等於合併，本次依 #854 的合併事實判斷。",
-          "2026-12-23 舊清單版本： https://github.com/kelvinhuang0327/agent-dashboard-data/blob/efd752e3bfbfb4aa00998028ebc07147f2a45de2/data/dashboard.json"
+          "2026-12-23 舊清單版本： https://github.com/kelvinhuang0327/agent-dashboard-data/blob/efd752e3bfbfb4aa00998028ebc07147f2a45de2/data/dashboard.json",
+          "2026-12-23 Owner 在對話確認 D22F 的 A 類結案句：「大樂透配對回放工具已由 MathStatisticalAnalysis#854 併入 main，8efa357 不需再推送，本卡結案。」由 Claude 登錄。"
         ],
         "option_actions": {
           "push": "needs_review",
@@ -659,10 +660,10 @@
         "parts": {
           "question": "335403fa458f25ac6d341491951bb38fd20adcfa99228ca7b3b211caadbda964",
           "options": "a9926a6706aa5358a56188aa41e34bf9bd83329562e6b30e4ec0c5a84f19be7f",
-          "scope": "d99830ebe30fc7f6a56dae5358d46aea31b38a0ab4a48630fb87d14c7d1b3758",
-          "evidence": "f7505672429a72d2b82f1c9cd4553a93869512c9d5a97ba5edf3590044a842a7"
+          "scope": "04c37f958923e38de764570af7f83b7c1389b54fcc9067743e2881b7affa4edc",
+          "evidence": "cd8a9ca6deb2063add300481354e241200146a0a3c239aa48b5da3e2c63e4925"
         },
-        "version": "601a13c2de7a295b436cbd1e7de08bc174abed4fc918888ac124211cd83e27f6"
+        "version": "be90cefcce30a70b856ce185b187cce7af922eb739225f8fa25f4f034cfafcc1"
       },
       {
         "id": "ci-patch-branch-protection",
@@ -843,7 +844,7 @@
         "id": "in-workers2-stability",
         "question": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？",
         "repo": "InnovativeNovels",
-        "status": "pending",
+        "status": "decided",
         "options": [
           {
             "id": "keep-if-clean",
@@ -855,11 +856,11 @@
           }
         ],
         "priority": "low",
-        "result": null,
+        "result": "keep-if-clean",
         "recommendation": "keep-if-clean",
         "depends_on": [],
-        "next_step": "A 類，待 Owner 確認：「5 支 PR 首跑全綠、零 rerun，保留 workers:2 並結案」。台帳回填另在 InnovativeNovels 處理。",
-        "decided_at": null,
+        "next_step": "已結案。InnovativeNovels 觀察台帳仍停在 1/5，回填另行處理。",
+        "decided_at": "2026-12-23T13:34:42+08:00",
         "target_repos": [
           "kelvinhuang0327/InnovativeNovels"
         ],
@@ -869,7 +870,8 @@
           "2026-12-23 查證（A 類）：#37 起連續 5 支 PR（#37 至 #41）的 e2e 都在第 1 次執行成功，各為 57/57、2 workers，無失敗、無 rerun。",
           "證據連結留在原底冊，未確認可公開。",
           "2026-12-23 repo 文件：觀察台帳只回填到 1/5，尚未更新；其判定規則是 5 支首跑全綠且零 rerun 即保留 workers:2。",
-          "證據連結留在原底冊，未確認可公開。"
+          "證據連結留在原底冊，未確認可公開。",
+          "2026-12-23 Owner 在對話確認 D22F 的 A 類結案句：「5 支 PR 首跑全綠、零 rerun，保留 workers:2 並結案。」由 Claude 登錄。"
         ],
         "option_actions": {
           "keep-if-clean": "needs_review",
@@ -879,10 +881,10 @@
         "parts": {
           "question": "637a28304d4e4895d83545e3fe1d878678bd9f050b7d8e259875e448213df525",
           "options": "93d57f9c10770bb85c67dc4fc59fa23a0293bffdd623db1e689808b9f8addc59",
-          "scope": "7b74a98d409d84a6ae2cebf28f3b3f7de60df8a818392d8ba917c1100a47852a",
-          "evidence": "913af161be3aaeb4ba1bba36ead03d6cb0778cc6c63bcebf8468998e735ed382"
+          "scope": "38f28c1d728c4da3eb5f8dd8d4c6c3a52c72617b71b7acf40c266b5d2f0c63da",
+          "evidence": "f6fd96d77c205d0d38134804295ac287aa408d526dca2b88e13237a15cbc7545"
         },
-        "version": "324bf7b6d7be59333c82036bc10b1daa07d5489532cdfd2ff7f7d20151607076"
+        "version": "eba1b29d03c4d776a630c0bc2a6f9f18054618a8cc7548f88e5bfb1b7ebe712e"
       },
       {
         "id": "mac-batch",
@@ -1104,7 +1106,7 @@
         "id": "mac-chain-execute",
         "question": "MSA：是否執行 85 組正式串接？",
         "repo": "MathStatisticalAnalysis",
-        "status": "pending",
+        "status": "superseded",
         "options": [
           {
             "id": "write",
@@ -1121,7 +1123,7 @@
         "depends_on": [
           "mac-readonly-precheck"
         ],
-        "next_step": "A 類，待 Owner 確認：「85 組串接已由 12-16 與 12-18 的正式串接涵蓋，本卡結案、不重跑」。略過的 cohort 不在本卡授權內。",
+        "next_step": "已結案。不重跑串接；本列不授權任何寫入。",
         "decided_at": null,
         "target_repos": [
           "kelvinhuang0327/MathStatisticalAnalysis"
@@ -1140,7 +1142,8 @@
           "Implementation attribution: docs/migration-v2.2.md (not an owner ruling)",
           "2026-12-23 查證（A 類）：串接工具 #784 為 85 個多版本 cohort 而做；#801 記載 116 條串接、退役 214 個版本、略過 92 個。",
           "證據連結留在原底冊，未確認可公開。",
-          "2026-12-23 本機唯讀併庫紀錄（不公開原檔）：正式串接實際執行過兩次，皆經終端機確認並先備份。12-16 串 116 組（退役 214、略過 92）；12-18 串 141 組（退役 321、略過 89）。沒有剛好 85 組的批次。"
+          "2026-12-23 本機唯讀併庫紀錄（不公開原檔）：正式串接實際執行過兩次，皆經終端機確認並先備份。12-16 串 116 組（退役 214、略過 92）；12-18 串 141 組（退役 321、略過 89）。沒有剛好 85 組的批次。",
+          "2026-12-23 Owner 在對話確認 D22F 的 A 類結案句：「85 組串接已由 12-16 與 12-18 的正式串接涵蓋，本卡結案、不重跑。」由 Claude 登錄。"
         ],
         "option_actions": {
           "write": "mac_write",
@@ -1155,16 +1158,16 @@
         "parts": {
           "question": "c1752bdc2f1eed26e90c45e8744d91c96ebd6e7b9229a856c83a564f9731e81b",
           "options": "c3f25eeaac80228648b0797b3afce913ee488f1bfa788c993dbc944810e12ec0",
-          "scope": "54609253f418cb1b6b29e7ea8fc87eab181363c2c9f0a53ebb995283cdd1ca7a",
-          "evidence": "2341b1659e564cf2cf051297712cd891ab1734967bc8e01e8922855593d6a580"
+          "scope": "599055f8df2204b1d24ca1921dae7b1591924d9a882d424cf6f8cee048a5e803",
+          "evidence": "f404d2da0a6b80453d08d4bd90e678b79f4036ae16f89469584152c63e692abe"
         },
-        "version": "6533fb8fb0eec46a70fce9d55ed95ee4d1bdebe8f5f02ef190f7cf28550dd046"
+        "version": "b5e0f6dea2c65fc4aeee1f2b0ff3d2de11ecfb2a6449f933e53f42f85c065b75"
       },
       {
         "id": "mac-ranking-recalc",
         "question": "MSA：是否對已核對的串接結果重算正式排名？",
         "repo": "MathStatisticalAnalysis",
-        "status": "pending",
+        "status": "superseded",
         "options": [
           {
             "id": "write",
@@ -1181,7 +1184,7 @@
         "depends_on": [
           "mac-readonly-precheck"
         ],
-        "next_step": "A 類，待 Owner 確認：「排行在讀取時依串接結果計算，不需要重算寫入裁定，本卡結案」。",
+        "next_step": "已結案。沒有重算寫入步驟；本列不授權任何寫入。",
         "decided_at": null,
         "target_repos": [
           "kelvinhuang0327/MathStatisticalAnalysis"
@@ -1200,7 +1203,8 @@
           "Implementation attribution: docs/migration-v2.2.md (not an owner ruling)",
           "2026-12-23 查證（A 類）：沒有另外的正式排名寫入步驟。官方排行以唯讀方式讀回放庫，讀取當下套用串接結果再計算。",
           "證據連結留在原底冊，未確認可公開。",
-          "2026-12-23 本機唯讀紀錄（不公開原檔）：main 上的排行程式 replay_official_ranking.py 以唯讀模式開庫；串接後 12-23 已實測六個排行窗，覆蓋 453/517。此覆蓋率不代表策略有效。"
+          "2026-12-23 本機唯讀紀錄（不公開原檔）：main 上的排行程式 replay_official_ranking.py 以唯讀模式開庫；串接後 12-23 已實測六個排行窗，覆蓋 453/517。此覆蓋率不代表策略有效。",
+          "2026-12-23 Owner 在對話確認 D22F 的 A 類結案句：「排行在讀取時依串接結果計算，不需要重算寫入裁定，本卡結案。」由 Claude 登錄。"
         ],
         "option_actions": {
           "write": "mac_write",
@@ -1215,10 +1219,10 @@
         "parts": {
           "question": "e12e20643e603846a846c71e86805852356ce9c408f83c4974b412025b9a210b",
           "options": "f8e29db458206a9b71f1a8470158928989465374bc5ea9c60ba18d62fc7e2e5e",
-          "scope": "f4930d234e5f94c0ac2c7dd7347e804bacb6dec7b61adf759d0ca8fd0e65950d",
-          "evidence": "b13a4282b0ddbaf1996ab84f4ee5eda3399285451e5a3e0e2fd4115604e3a2ac"
+          "scope": "0455bb55029d217fc20656f934c3dbf5681c0918379d36da8de7769152358d15",
+          "evidence": "8cf9225d4915c53e05aac2303c19a6495e64f04c6d7722783c60a234aae2c00d"
         },
-        "version": "647c93947b2b4afd3d0e0916133e3442dc850aa47770a0b794b5f285309da065"
+        "version": "1c68fad0d79ac3f7946c21094bc4b01db6f535b3d62a9095deed381de9fb6a04"
       },
       {
         "id": "mac-lotto-v2-write",
@@ -1831,7 +1835,7 @@
         "id": "in-journeys-in-ci",
         "question": "InnovativeNovels A4：Journeys 是否納入 CI？",
         "repo": "InnovativeNovels",
-        "status": "pending",
+        "status": "superseded",
         "options": [
           {
             "id": "measure-then-decide",
@@ -1850,7 +1854,7 @@
         "result": null,
         "recommendation": "measure-then-decide",
         "depends_on": [],
-        "next_step": "A 類，待 Owner 確認：「Journeys 已在每支 PR 的 CI 執行，維持現狀，本卡不適用並結案」。現有三個選項沒有「已納入」這一項。",
+        "next_step": "議題失效：Journeys 已在 CI。維持現狀，沒有選任何一個選項。",
         "decided_at": null,
         "target_repos": [
           "kelvinhuang0327/InnovativeNovels"
@@ -1861,7 +1865,8 @@
           "2026-12-23 查證（A 類）：Journeys 已在 CI。#20（2026-12-12 合併，早於本卡建立）把原 test:e2e:journeys 併入每支 PR 都跑的 e2e job。",
           "證據連結留在原底冊，未確認可公開。",
           "2026-12-23 Actions 紀錄與 repo 文件：57 個測試中 36 個是 journeys（4 種裝置各 9 個），全部通過；整個測試步驟約 1 分鐘，e2e job 約 2 分鐘。原生 iOS/Android 旅程測試不在 CI。",
-          "證據連結留在原底冊，未確認可公開。"
+          "證據連結留在原底冊，未確認可公開。",
+          "2026-12-23 Owner 在對話確認 D22F 的 A 類結案句：「Journeys 已在每支 PR 的 CI 執行，維持現狀，本卡不適用並結案。」由 Claude 登錄。"
         ],
         "option_actions": {
           "measure-then-decide": "needs_review",
@@ -1872,10 +1877,10 @@
         "parts": {
           "question": "4a4f6ee39560decde2c03a776e82824fad45ca4f3d9fa71416e10d8015cfba43",
           "options": "376ed7430e9dace1bc8b4da887f96c02000bf4f6687db33f8707b032ff15df19",
-          "scope": "93c8c0d7beda0b0c51d770b08e56b4149747a1dce8bb4749cabf332b8cc45adb",
-          "evidence": "58ddcdc42a2867bae10cbd311240adf612d738bdb0d9aaeceb6cfdb4d1bbaaf6"
+          "scope": "8e74ce87355eb1a9f27417bd3c7f87b05ee272b250b4a4ececd1137c643d9a22",
+          "evidence": "8bf11928eedc5517ec770daff9a9db3f714ec9ceb547bd9045cf2939da098a44"
         },
-        "version": "14b6ebdaf231fcd4f64ff2de09fcb3170f74eda4091bbcf9b12f080b7367f2e5"
+        "version": "1fefcb815b2c02c78f64141559331959f6c2a25d2161e4b7d66e3a0dd37c6542"
       },
       {
         "id": "in-native-signing-release",
