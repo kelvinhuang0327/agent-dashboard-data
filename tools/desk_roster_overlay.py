@@ -85,4 +85,6 @@ def apply_if_present(feed, folder: Path):
     path = folder / HISTORY_FILE
     if not path.exists() and not path.is_symlink():
         return feed
-    return merge(feed, _read_history(path))
+    merged = merge(feed, _read_history(path))
+    from .desk_history_corrections import apply
+    return apply(merged, folder / "history-corrections.json")
