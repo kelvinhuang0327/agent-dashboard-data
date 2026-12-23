@@ -40,7 +40,7 @@ def _safe_event(row: dict[str, Any]) -> dict[str, Any]:
         "state": state,
         "summary": {"FAILED": "來源明示執行失敗，詳情保留於本機。",
                     "NOT_RUN": "來源明示未執行，詳情保留於本機。"}.get(
-                        row["state"], "已收到本機任務回報，詳細內容保留於原來源。"),
+                        row["state"], f"{row['source_provider'].title()} 回報 · {row['task_id']} · 第 {row['attempt']} 次。詳情保留於本機。"),
         "blocker": (
             "本機回報已記錄阻塞原因。" if state == "BLOCKED" else None
         ),

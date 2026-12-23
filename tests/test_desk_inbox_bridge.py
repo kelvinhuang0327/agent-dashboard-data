@@ -37,6 +37,7 @@ class InboxBridgeTests(unittest.TestCase):
             self.assertEqual(event["executor"], "worker-gemini")
             self.assertEqual(event["model"], None)
             self.assertEqual(event["state"], "BLOCKED")
+            self.assertIn("Gemini 回報 · TASK-18 · 第 1 次", event["summary"])
             self.assertTrue(event["source_ref"].startswith("sha256:"))
             self.assertEqual(event["observed_at"], "2026-12-20T10:00:00+08:00")
             self.assertNotIn("Private internal", str(event))
