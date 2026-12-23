@@ -4,7 +4,11 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 
 `data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
 
-共 **46** 筆：已裁定 22、待裁定 15、待驗收 0、受阻 1、被取代 8。
+[任務與裁定總覽](views/shared/index.html) · [Mac 私人操作與共讀](docs/decision-desk.md)
+
+[裁定簡報](DECISIONS.md) · [任務回報紀錄](views/task-status.md) · [五來源唯讀看板](views/task-status.html)（下載後開啟） · [匯入與時效說明](docs/task-status.md)
+
+共 **46** 筆，其中已裁定 22、待裁定 15、待驗收 0、受阻 1、被取代 8。
 
 [需 Owner 處理 14](views/owner.json) · [協調者：全部未結 16](views/coordinator.json) · [待驗收 0](views/acceptance.json)（視圖有重疊，不可相加）
 
@@ -98,5 +102,5 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 
 - 只由協調者編輯 [dashboard.json](data/dashboard.json) 的 `decisions[]` 和快照來源欄位。裁定者與登錄者分開記錄，模型無法確認時填 `unknown`。
 - `claimed_by` 僅是快照；[實驗租約](docs/local-coordination.md) 不代表執行授權。
-- `python3 tools/generate.py` 重建本頁、個案、視圖及衍生欄位。`--check` 只比對本機產物，不會更新時間或查詢遠端狀態。
+- `python3 tools/generate.py` 重建本頁、裁定簡報、個案、視圖及衍生欄位。`--check` 只比對本機產物，不會更新時間或查詢遠端狀態。
 - [讀取契約](docs/reader-compatibility.md) · [轉接檔](views/legacy.json) · [Schema](schema/dashboard.schema.json) · [CI 範本](docs/workflow-template-consistency.yml.txt)

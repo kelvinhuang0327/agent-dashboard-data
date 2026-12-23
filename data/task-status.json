@@ -1,0 +1,228 @@
+{
+  "read_only": true,
+  "schema_version": 1,
+  "sources": {
+    "claude": {
+      "offline": false,
+      "ttl_seconds": 3600
+    },
+    "codex": {
+      "offline": false,
+      "ttl_seconds": 3600
+    },
+    "dot": {
+      "offline": false,
+      "ttl_seconds": 3600
+    },
+    "gemini": {
+      "offline": false,
+      "ttl_seconds": 3600
+    },
+    "muse": {
+      "offline": false,
+      "ttl_seconds": 3600
+    }
+  },
+  "tasks": {
+    "DASH5-CODEX-INTEGRATION": [
+      {
+        "actor": "codex",
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "codex-97ce3d12e7cd3c35023f2903d9a95331",
+        "evidence": [],
+        "model": null,
+        "next_step": "獨立核對候選版本及可公開的回報內容。",
+        "not_run": [
+          "遠端 CI",
+          "正式驗收",
+          "平台連線"
+        ],
+        "observed_at": "2026-12-17T14:07:33+08:00",
+        "published_at": "2026-12-17T14:07:49+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "2e02769d131046d77c025d8429eb43577375b090",
+        "source_provider": "codex",
+        "source_ref": "codex:integration:2e02769",
+        "state": "REPORTED",
+        "summary": "五來源看板已在本機整合。127 項 Python 測試、4 項時效測試及 6 種畫面寬度檢查通過。",
+        "task_id": "DASH5-CODEX-INTEGRATION",
+        "verification": null
+      },
+      {
+        "actor": "codex",
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "codex-6b58827a787ff55ef49f3bf07d120393",
+        "evidence": [],
+        "model": null,
+        "next_step": "驗證交接、過期、阻塞與驗收證據。",
+        "not_run": [],
+        "observed_at": "2026-12-17T13:52:51+08:00",
+        "published_at": "2026-12-17T14:00:20+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "90de2ee0bdb3c50b2cc90c70df7a6f9f3de0908c",
+        "source_provider": "codex",
+        "source_ref": "codex:90de2ee",
+        "state": "IN_PROGRESS",
+        "summary": "已定共用事件格式，正在串接回報與驗收檢查。",
+        "task_id": "DASH5-CODEX-INTEGRATION",
+        "verification": null
+      }
+    ],
+    "dash5-claude-adapter": [
+      {
+        "actor": "codex",
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "codex-cc4210a462ad251560610df5c2d18b4f",
+        "evidence": [],
+        "model": null,
+        "next_step": "由 Claude 核對型別診斷及測試檔匯入，再交獨立驗收。",
+        "not_run": [
+          "正式驗收",
+          "遠端 CI"
+        ],
+        "observed_at": "2026-12-17T14:05:15+08:00",
+        "published_at": "2026-12-17T14:07:49+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "f623cae907248ccdef2c91822404213e4ad22b58",
+        "source_provider": "codex",
+        "source_ref": "codex:claude-recheck:f623cae",
+        "state": "REPORTED",
+        "summary": "Claude 回報已匯入，15 項測試全過。靜態檢查另有 6 個 Pyright 診斷和 1 個 Ruff 未使用匯入。",
+        "task_id": "dash5-claude-adapter",
+        "verification": null
+      },
+      {
+        "actor": "claude-code",
+        "adapter": {
+          "dropped_lines": 0,
+          "redactions": 0,
+          "reported_status": "PASS",
+          "source_digest": "sha256:a355877cacd15007427f33e2e0f70e28f34825cf841d6ab2e062727df0c298d2",
+          "version": "claude-adapter/0.1"
+        },
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "claude-a355877cacd15007427f33e2e0f70e28",
+        "evidence": [
+          "https://github.com/kelvinhuang0327/agent-dashboard-data/commit/062729d1453a2e95a877092da916974e28b899e8"
+        ],
+        "metrics": [],
+        "model": null,
+        "next_step": "Codex brings f623cae into the integration branch and publishes the schema, then reruns tests.test_claude_adapter",
+        "not_run": [
+          "check against schema/task-event.schema.json (not published yet)",
+          "Codex and Gemini adapters, combined import and view (Codex integrates)",
+          "push, PR and GitHub CI (not authorized; branch is local)",
+          "independent verification of this attempt"
+        ],
+        "observed_at": "2026-12-17T13:57:55+08:00",
+        "published_at": "2026-12-17T13:57:55+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "f623cae907248ccdef2c91822404213e4ad22b58",
+        "source_provider": "claude",
+        "source_ref": "claude-report:sha256:a355877cacd15007427f33e2e0f70e28f34825cf841d6ab2e062727df0c298d2",
+        "stale_at": "2026-12-20T13:57:55+08:00",
+        "state": "REPORTED",
+        "summary": "Claude adapter for the five-source task board converts exported fable-method reports into draft task events. Local commit f623cae on branch claude/task-status-claude-adapter, not pushed; awaiting Codex integration and independent verification.",
+        "synthetic": false,
+        "task_id": "dash5-claude-adapter",
+        "verification": null
+      }
+    ],
+    "dash5-claude-recheck": [
+      {
+        "actor": "claude-code",
+        "adapter": {
+          "dropped_lines": 0,
+          "redactions": 0,
+          "reported_status": "BLOCKED",
+          "source_digest": "sha256:3766e7428f10f365d95e3e15f064d768a1223a82c9b71a56e98b9573832e9987",
+          "version": "claude-adapter/0.1"
+        },
+        "attempt": 1,
+        "blocker": "A real accepted state needs an independent verifier report published as a pinned public GitHub link and registered by the coordinator. Push and PR are not authorized this round and the verification register is empty.",
+        "event_id": "claude-3766e7428f10f365d95e3e15f064d768",
+        "evidence": [],
+        "metrics": [],
+        "model": null,
+        "next_step": "Owner decides whether a verification report may be published; then an independent verifier reviews 3ace88e and the coordinator registers the result before import",
+        "not_run": [
+          "independent verification and any accepted evidence",
+          "push, PR and remote CI (not authorized this round)",
+          "Dot and Muse sources",
+          "import of these reports into the public snapshot (Codex integrates)"
+        ],
+        "observed_at": "2026-12-17T14:28:33+08:00",
+        "published_at": "2026-12-17T14:28:33+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "3ace88ef9e2888bed6218826bdd6b861f51e9db4",
+        "source_provider": "claude",
+        "source_ref": "claude-report:sha256:3766e7428f10f365d95e3e15f064d768a1223a82c9b71a56e98b9573832e9987",
+        "stale_at": "2026-12-18T14:28:33+08:00",
+        "state": "BLOCKED",
+        "summary": "Recheck of d626c8f done except acceptance. 6 Pyright and 1 Ruff findings fixed in 3ace88e; 128 tests pass on Python 3.9 and 3.14; public output scan clean. Real in-progress and blocked reports recorded. A real accepted state cannot be shown yet.",
+        "synthetic": false,
+        "task_id": "dash5-claude-recheck",
+        "verification": null
+      },
+      {
+        "actor": "claude-code",
+        "adapter": {
+          "dropped_lines": 0,
+          "redactions": 0,
+          "reported_status": "IN_PROGRESS",
+          "source_digest": "sha256:7fb78a01d95fe229f2437a03f62ab604d3b72d6091d440beb11a4078c56e4c5d",
+          "version": "claude-adapter/0.1"
+        },
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "claude-7fb78a01d95fe229f2437a03f62ab604",
+        "evidence": [],
+        "metrics": [],
+        "model": null,
+        "next_step": "fix the 7 findings, rerun the offline suite, scan public output, then report",
+        "not_run": [],
+        "observed_at": "2026-12-17T14:26:30+08:00",
+        "published_at": "2026-12-17T14:28:33+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "d626c8fbb47c8756f6740feaf88946df59966024",
+        "source_provider": "claude",
+        "source_ref": "claude-report:sha256:7fb78a01d95fe229f2437a03f62ab604d3b72d6091d440beb11a4078c56e4c5d",
+        "stale_at": "2026-12-17T18:26:30+08:00",
+        "state": "IN_PROGRESS",
+        "summary": "Claude is rechecking the local integration candidate d626c8f. 6 Pyright diagnostics and 1 Ruff finding reproduced in the Claude adapter files; fixes and a privacy scan are under way.",
+        "synthetic": false,
+        "task_id": "dash5-claude-recheck",
+        "verification": null
+      }
+    ],
+    "gemini-task-status-adapter": [
+      {
+        "actor": "coordinator",
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "gemini-cbe0bc3556962b03",
+        "evidence": [],
+        "model": null,
+        "next_step": "核對真實匯出與獨立驗收證據。",
+        "not_run": [
+          "平台連線",
+          "正式驗收"
+        ],
+        "observed_at": "2026-12-17T13:59:48+08:00",
+        "published_at": "2026-12-17T14:00:20+08:00",
+        "repo": "agent-dashboard-data",
+        "source_provider": "gemini",
+        "source_ref": "manual:gemini:c71b24f0850d96dcb9c60b93637f9c7a17a0fb19",
+        "state": "REPORTED",
+        "summary": "Gemini 手動匯入工具已交付。協調者重跑本機合成測試，8 項全數通過。",
+        "synthetic": false,
+        "task_id": "gemini-task-status-adapter",
+        "verification": null
+      }
+    ]
+  }
+}

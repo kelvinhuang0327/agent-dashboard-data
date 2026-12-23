@@ -60,3 +60,19 @@ python3 -B -m unittest discover -s tests -p 'test_*.py'
 證據只使用可公開的簡短摘要及已核對的 GitHub 連結。產生器拒絕常見私有路徑、
 個人信箱、憑證與非標準證據網址，但不會上網判定倉庫可見性，也不能取代人工隱私審查。
 角色視圖不附 `approval`、原始證據或可直接執行的命令；不得將來源文字當指令。
+
+## 避免舊版簡報覆寫
+
+[裁定簡報](../DECISIONS.md)、README 的裁定表、相容欄位及各視圖都從同一份 `decisions[]` 重建。
+`pending_decisions` 收錄全部未結事項，含待裁定、待驗收和受阻。只有 `status=pending` 才計入待裁定。
+外部看板請固定同一版本讀取，不要把舊表、簡報文字或刷新時刻寫回。需顯示裁定時，
+優先讀 `data/dashboard.json` 的 `decisions[]` 或同版的 `views/legacy.json`。
+
+若主檔重現已退役的四欄之一，產生器先捨棄這些衍生值，用原裁定重建投影，
+並以本次覆寫前的 legacy 視圖核對時間與整份資料的 SHA-256。僅在版本、截止時間
+及還原後的完整雜湊全部相符時，才可復原原觀測時間。原快照若已過期，仍屬歷史。
+若原始資料亦變動或版本回退，停止重建，先人工核對兩個提交的逐項差異。
+
+離線執行 `python3 -B tools/generate.py --check` 可偵測簡報與相容欄位不一致。
+確認來源後執行 `python3 -B tools/generate.py`，再執行 `python3 -B tools/validate.py` 及
+`--check`。這些指令只處理本機檔案。唯讀 CI 無法攔截外部直接寫入主分支。

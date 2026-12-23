@@ -167,12 +167,11 @@ def link(row):
     return f"[{row['id']}]({row['decision_file']})"
 
 
-def readme(data, header):
+def decision_tables(data):
     ds, s = data["decisions"], data["decisions_summary"]
     rows = active(ds)
     lines = [
-        "# agent-dashboard-data", "", header, "",
-        f"共 **{s['total']}** 筆：已裁定 {s['decided']}、待裁定 {s['pending']}、"
+        f"共 **{s['total']}** 筆，其中已裁定 {s['decided']}、待裁定 {s['pending']}、"
         f"待驗收 {s['pending_acceptance']}、受阻 {s['blocked']}、被取代 {s['superseded']}。", "",
         f"[需 Owner 處理 {s['owner_action_required']}](views/owner.json) · "
         f"[協調者：全部未結 {len(rows)}](views/coordinator.json) · "
@@ -196,6 +195,17 @@ def readme(data, header):
             cells = (x.get(k, "unknown") for k in ("status", "result", "decided_by", "decider_model",
                                                 "recorded_by", "recorder_model", "decided_at", "superseded_by"))
             lines.append(f"| {link(x)} | " + " | ".join(map(md, cells)) + " |")
+    return lines
+
+
+def readme(data, header):
+    lines = [
+        "# agent-dashboard-data", "", header, "",
+        "[任務與裁定總覽](views/shared/index.html) · [Mac 私人操作與共讀](docs/decision-desk.md)", "",
+        "[裁定簡報](DECISIONS.md) · [任務回報紀錄](views/task-status.md) · [五來源唯讀看板](views/task-status.html)"
+        "（下載後開啟） · [匯入與時效說明](docs/task-status.md)", "",
+        *decision_tables(data),
+    ]
     lines += ["", "## 進度（不同口徑不可合計）", "",
               "以下為來源所報數字，不代表獨立逐筆核帳通過。參見 [核帳工具](tools/progress.py) 與 [原始清單](data/progress-evidence.json)。", "",
               "| 指標 | 數值 | 定義 | 來源 | 截至 | 信心 |", "|---|---|---|---|---|---|"]
@@ -215,7 +225,7 @@ def readme(data, header):
               "- 只由協調者編輯 [dashboard.json](data/dashboard.json) 的 `decisions[]` 和快照來源欄位。"
               "裁定者與登錄者分開記錄，模型無法確認時填 `unknown`。",
               "- `claimed_by` 僅是快照；[實驗租約](docs/local-coordination.md) 不代表執行授權。",
-              "- `python3 tools/generate.py` 重建本頁、個案、視圖及衍生欄位。"
+              "- `python3 tools/generate.py` 重建本頁、裁定簡報、個案、視圖及衍生欄位。"
               "`--check` 只比對本機產物，不會更新時間或查詢遠端狀態。",
               "- [讀取契約](docs/reader-compatibility.md) · [轉接檔](views/legacy.json) · [Schema](schema/dashboard.schema.json)"
               " · [CI 範本](docs/workflow-template-consistency.yml.txt)", ""]
@@ -273,10 +283,33 @@ def freshness(data, now):
     return "STALE" if now >= stop else "WITHIN_TTL"
 
 
+RETIRED = {"decided_decisions", "decision_counts", "decisions_updated_at", "superseded_keys"}
+
+
+def restore_projection(root, data, *, previous=None):
+    """Recover only an exact known snapshot with a legacy overlay, never merge rulings."""
+    if not RETIRED.intersection(data):
+        return data
+    if previous is None:
+        previous = load_data(safe(root / "views/legacy.json"))
+    if (previous.get("view") != "legacy" or previous.get("read_only") is not True
+            or previous.get("schema_revision") != data.get("schema_revision")
+            or previous.get("stale_at") != data.get("stale_at")):
+        raise ValueError("legacy overwrite: incompatible snapshot; reconcile manually")
+    for field in RETIRED:
+        data.pop(field, None)
+    # The external write time is not a fresh observation. The previous clock
+    # is admissible only if the *entire* regenerated source has its prior hash.
+    data["updated_at"] = previous["updated_at"]
+    if hashlib.sha256(encode(data).encode()).hexdigest() != previous["data_sha256"]:
+        raise ValueError("legacy overwrite with source changes; reconcile manually")
+    return data
+
+
 def build(root=ROOT):
     root = Path(root).resolve()
     source = safe(root / "data/dashboard.json")
-    data = derive(load_data(source))
+    data = restore_projection(root, derive(load_data(source)))
     public_guard(data)
     errors = validate(data)
     if errors:
@@ -284,7 +317,11 @@ def build(root=ROOT):
     body = encode(data)
     digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
     header = stamp(data, digest)
-    files = {source: body, root / "README.md": readme(data, header)}
+    brief = ["# 裁定簡報", "", header, "",
+             "本頁由 [decisions 陣列](data/dashboard.json) 產生。請勿將外部簡報或相容欄位寫回主檔。",
+             "", *decision_tables(data), ""]
+    files = {source: body, root / "README.md": readme(data, header),
+             root / "DECISIONS.md": "\n".join(brief)}
     for x in data["decisions"]:
         if x["decision_file"] in ARCHIVED_DECISION_SHA256:
             raise ValueError("generated decision cannot replace archived evidence")

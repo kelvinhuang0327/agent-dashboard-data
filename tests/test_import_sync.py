@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import generate
+from tools import desk_snapshot, generate
 from tools import import_sync as importer
 from tools.validate import load_data, validate
 
@@ -43,12 +43,18 @@ class ImportSyncTests(unittest.TestCase):
         self.root.mkdir()
         for name in ("data", "decisions", "schema", "views"):
             shutil.copytree(ROOT / name, self.root / name)
-        shutil.copy2(ROOT / "README.md", self.root / "README.md")
+        for name in ("README.md", "DECISIONS.md"):
+            shutil.copy2(ROOT / name, self.root / name)
         self.dashboard_path = self.root / "data/dashboard.json"
         self.map = load_data(ROOT / "data/legacy-key-map.json")
 
     def dashboard(self):
         return load_data(self.dashboard_path)
+
+    def assert_shared_snapshot_is_current(self):
+        expected = desk_snapshot.shared_files(desk_snapshot.package(self.root))
+        for name, content in expected.items():
+            self.assertEqual((self.root / "views/shared" / name).read_text(encoding="utf-8"), content, name)
 
     def test_report_only_classifies_all_26_historical_items(self):
         legacy = load_data(FIXTURE)
@@ -102,6 +108,7 @@ class ImportSyncTests(unittest.TestCase):
         self.assertEqual(result["in-journeys-in-ci"]["result"], "nightly")
         self.assertEqual(validate(updated), [])
         self.assertEqual(generate.sync(self.root.resolve(), True), 0)
+        self.assert_shared_snapshot_is_current()
         for key, before in old_by_id.items():
             if key != "in-journeys-in-ci":
                 self.assertEqual(result[key], before)
@@ -199,11 +206,15 @@ class ImportSyncTests(unittest.TestCase):
         _, candidate = importer.classify(source, dashboard, self.map)
         importer._advance_snapshot_time(candidate, source["updated_at"])
         before = {path: path.read_bytes() for path in generate.build(self.root)}
+        shared = self.root.resolve() / "views/shared"
+        before.update({path: path.read_bytes() for path in shared.iterdir()})
+        attempted = []
         original_replace = importer._atomic_replace
         failed = False
 
         def fail_dashboard_once(path, content):
             nonlocal failed
+            attempted.append(path)
             if path == self.dashboard_path.resolve() and not failed:
                 failed = True
                 raise OSError("synthetic mid-publish failure")
@@ -213,6 +224,7 @@ class ImportSyncTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "synthetic mid-publish failure"):
                 importer.write_candidate(self.root, candidate)
         self.assertTrue(failed)
+        self.assertIn(shared / "snapshot.json", attempted)
         self.assertEqual({path: path.read_bytes() for path in before}, before)
 
 

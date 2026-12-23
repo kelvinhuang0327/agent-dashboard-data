@@ -1,0 +1,18 @@
+{
+  "repo": "agent-dashboard-data",
+  "task_id": "gemini-task-status-adapter",
+  "attempt": 1,
+  "revision": null,
+  "source_provider": "gemini",
+  "actor": "coordinator",
+  "model": null,
+  "observed_at": "2026-12-17T13:59:48+08:00",
+  "published_at": "2026-12-17T14:00:20+08:00",
+  "source_ref": "manual:gemini:c71b24f0850d96dcb9c60b93637f9c7a17a0fb19",
+  "state": "REPORTED",
+  "provenance": {
+    "snapshot_declared_sha256": "d70ca521b58f888ab7a1037557e4f27c7a7ca2a404319e60744b943513ab443b",
+    "snapshot_file_sha256": "ad9bf3f13bd45815c55b40ab72318d025e035c0d74cd9817eee08ae1f3591d1b",
+    "snapshot_rows": 208
+  }
+}

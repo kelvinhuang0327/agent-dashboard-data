@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>任務回報 · Agent Dashboard</title>
+<style>
+:root{--ink:#172f3a;--muted:#576c76;--line:#dce4e7;--green:#006c63;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+header{background:#122f3b;color:white}
+main,.bar{max-width:1280px;width:93%;margin:auto}
+.bar,.heading,.toolbar,.brand,.filters,.source strong,.badge,.tag{display:flex;align-items:center;gap:10px}
+.bar,.heading,.toolbar{justify-content:space-between}
+.bar{height:62px}
+.brand{font-size:18px;letter-spacing:-.4px;font-weight:650}
+.tag{font-size:13px;color:#d7e8e9;gap:6px}
+.heading{margin:32px 0 19px;align-items:end}
+h1{font-size:30px;letter-spacing:.01em;margin:0 0 3px;line-height:1.35}
+h2{font-size:18px;margin:0}
+p{margin:0}
+.sub,small,footer{color:var(--muted);font-size:13px}
+small{display:block;margin-top:4px}
+.stamp{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+#demo{background:#fff0d3;color:#784708;padding:9px;text-align:center;font-weight:650}
+.sources,.table{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 3px #1d3a4504}
+.sources{display:grid;grid-template-columns:repeat(5,1fr);padding:18px 0}
+.source{padding:0 21px}
+.source+.source{border-left:1px solid var(--line)}
+.source strong{font-weight:650;font-size:16px;justify-content:space-between}
+.source small{font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;display:inline-block;border-radius:50%;background:var(--dot,#a4b2bb);flex:none}
+[data-state="OBSERVED"]{--dot:#478493}
+[data-state="IN_PROGRESS"]{--dot:#2768cf;--fg:#2054a2;--bg:#e8f2ff}
+[data-state="BLOCKED"]{--dot:#d05433;--fg:#9f361d;--bg:#ffede7}
+[data-state="REPORTED"]{--dot:#c88b13;--fg:#835509;--bg:#fff5d9}
+[data-state="ACCEPTED"]{--dot:#00846c;--fg:#00634d;--bg:#def6ec}
+[data-state="HISTORY"]{--dot:#83949e;--fg:#49616d;--bg:#edf1f3}
+.toolbar{margin:28px 0 13px;flex-wrap:wrap}
+.filters{gap:2px;flex-wrap:wrap}
+.filters label{position:relative;cursor:pointer;color:var(--muted);padding:8px 10px;border-radius:8px;display:flex;align-items:center;gap:7px;font-size:14px}
+.filters label:has(:checked){background:#163947;color:white}
+.filters label:has(:focus-visible){outline:3px solid #6bb9b7}
+.filters input{position:absolute;opacity:0;width:1px;height:1px}
+.filters b{font-size:13px;font-variant-numeric:tabular-nums}
+#query{padding:9px 12px;border-radius:8px;font:inherit;font-size:14px;background:white;color:var(--ink);width:221px;border:1px solid #cfdadd}
+#query:focus{outline:2px solid #389793}
+.grid{display:grid;grid-template-columns:120px minmax(0,2fr) minmax(0,1.3fr) 115px 140px 12px;align-items:center;gap:16px;padding:20px 22px}
+.grid.head{padding-block:12px;background:#f0f4f5;color:#4c636e;font-size:13px;border-radius:14px 14px 0 0;font-weight:600}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;overflow-wrap:anywhere}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:#f8fbfb}
+details:last-child summary{border-radius:0 0 14px 14px}
+summary::after{content:"";width:7px;height:7px;border:solid #5f7782;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(225deg)}
+.badge{font-size:13px;color:var(--fg);background:var(--bg);border-radius:6px;gap:7px;font-weight:650;width:fit-content;padding:5px 10px}
+.task{font-weight:600;line-height:1.6}
+.task small{font-size:12px;font-weight:400}
+.next,.who,.date{font-size:14px}
+.reason{color:#a04126;font-weight:550}
+.date{font-variant-numeric:tabular-nums}
+.timeline{padding:0 24px 19px 46px;overflow-wrap:anywhere;background:#f8fbfb}
+article{border-left:2px solid #c8d9db;padding:9px 18px 13px;position:relative;font-size:14px}
+article::before{content:"";position:absolute;left:-6px;top:16px;width:10px;height:10px;background:#467780;border-radius:50%}
+dl{display:grid;grid-template-columns:106px minmax(0,1fr);gap:5px 10px;margin:10px 0 0}
+dt{color:var(--muted)}
+dd{margin:0}
+a{color:#00665d;text-underline-offset:3px}
+.empty{text-align:center;color:var(--muted);padding:50px 20px}
+footer{margin:18px 0 45px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+code{font-size:12px}
+@media(max-width:1000px){
+.grid{grid-template-columns:115px minmax(0,2fr) minmax(0,1.4fr) 84px 101px 9px;gap:10px;padding:16px}
+.source{padding:0 12px}
+}
+@media(max-width:780px){
+.bar{height:53px}.heading{align-items:start;flex-direction:column;margin-top:24px}.stamp{text-align:left}.stamp small{display:inline;margin-right:8px}h1{font-size:26px}
+.sources{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0;padding:15px 3px}
+.source+.source:nth-child(odd){border:0}.source strong{font-size:15px}.source small{font-size:12px}
+.grid.head{display:none}.grid{grid-template-columns:1fr 1fr 14px;gap:12px 6px}
+.grid::after{grid-column:3;grid-row:1}
+.task,.next{grid-column:1/-1}.task{grid-row:2}.next{grid-row:3}.who{grid-column:2;grid-row:1;text-align:right;padding-right:8px}
+.who small,.date small{display:inline;margin-left:6px}.date{grid-column:1/-1;color:var(--muted);font-size:13px}
+.timeline{padding:0 10px 10px 18px}article{padding:5px 8px 16px 12px}dl{grid-template-columns:76px minmax(0,1fr)}
+.toolbar{margin-top:16px}.filters label{font-size:13px;padding:7px 8px}#query{width:100%;font-size:16px}details:first-of-type{border:0}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="3" width="11" height="22" rx="3" fill="#6cd7c0"/><rect x="15" y="3" width="12" height="9" rx="3" fill="#dbf5f0"/><rect x="15" y="15" width="12" height="10" rx="3" fill="#71abca"/></svg>Agent Dashboard</div>
+<span class="tag"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6 9V6a4 4 0 018 0v3M10 12v3"/></svg>唯讀快照</span>
+</div></header>
+<div id="demo" hidden></div>
+<main>
+<div class="heading"><div><h1>任務回報</h1><p class="sub">依來源觀測時間判斷時效。展開任務可查看交接紀錄、驗收證據與未執行項目。</p></div>
+<div class="stamp"><small>最後匯入 · 台北時間</small><strong id="stamp">尚無回報</strong></div></div>
+<section class="sources" id="sources" aria-label="五個回報來源"></section>
+<div class="toolbar"><div class="filters" id="filters" role="radiogroup" aria-label="篩選狀態"></div>
+<input type="search" id="query" placeholder="搜尋任務、專案或來源" aria-label="搜尋任務、專案或來源"></div>
+<section class="table" aria-label="各任務最近一次回報">
+<div class="grid head"><span>狀態</span><span>任務與進度</span><span>阻塞與下一步</span><span>來源</span><span>觀測時間</span></div>
+<div id="rows"></div>
+<noscript><p class="empty">請開啟 JavaScript 以計算時效，或閱讀同目錄的 task-status.md 歷史紀錄。</p></noscript>
+</section>
+<footer><span>僅顯示已匯入的回報。重新整理不會連線至來源，也不會延長時效。</span><code id="digest" title="{{DIGEST}}"></code></footer>
+</main>
+<script id="snapshot" type="application/json">{{DATA}}</script>
+<script>
+{{SCRIPT}}
+mountBoard(JSON.parse(document.getElementById("snapshot").textContent), {{DEMO_TIME}});
+</script>
+</body>
+</html>

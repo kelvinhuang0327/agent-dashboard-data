@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>任務回報 · Agent Dashboard</title>
+<style>
+:root{--ink:#172f3a;--muted:#576c76;--line:#dce4e7;--green:#006c63;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f8;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+header{background:#122f3b;color:white}
+main,.bar{max-width:1280px;width:93%;margin:auto}
+.bar,.heading,.toolbar,.brand,.filters,.source strong,.badge,.tag{display:flex;align-items:center;gap:10px}
+.bar,.heading,.toolbar{justify-content:space-between}
+.bar{height:62px}
+.brand{font-size:18px;letter-spacing:-.4px;font-weight:650}
+.tag{font-size:13px;color:#d7e8e9;gap:6px}
+.heading{margin:32px 0 19px;align-items:end}
+h1{font-size:30px;letter-spacing:.01em;margin:0 0 3px;line-height:1.35}
+h2{font-size:18px;margin:0}
+p{margin:0}
+.sub,small,footer{color:var(--muted);font-size:13px}
+small{display:block;margin-top:4px}
+.stamp{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+#demo{background:#fff0d3;color:#784708;padding:9px;text-align:center;font-weight:650}
+.sources,.table{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 3px #1d3a4504}
+.sources{display:grid;grid-template-columns:repeat(5,1fr);padding:18px 0}
+.source{padding:0 21px}
+.source+.source{border-left:1px solid var(--line)}
+.source strong{font-weight:650;font-size:16px;justify-content:space-between}
+.source small{font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;display:inline-block;border-radius:50%;background:var(--dot,#a4b2bb);flex:none}
+[data-state="OBSERVED"]{--dot:#478493}
+[data-state="IN_PROGRESS"]{--dot:#2768cf;--fg:#2054a2;--bg:#e8f2ff}
+[data-state="BLOCKED"]{--dot:#d05433;--fg:#9f361d;--bg:#ffede7}
+[data-state="REPORTED"]{--dot:#c88b13;--fg:#835509;--bg:#fff5d9}
+[data-state="ACCEPTED"]{--dot:#00846c;--fg:#00634d;--bg:#def6ec}
+[data-state="HISTORY"]{--dot:#83949e;--fg:#49616d;--bg:#edf1f3}
+.toolbar{margin:28px 0 13px;flex-wrap:wrap}
+.filters{gap:2px;flex-wrap:wrap}
+.filters label{position:relative;cursor:pointer;color:var(--muted);padding:8px 10px;border-radius:8px;display:flex;align-items:center;gap:7px;font-size:14px}
+.filters label:has(:checked){background:#163947;color:white}
+.filters label:has(:focus-visible){outline:3px solid #6bb9b7}
+.filters input{position:absolute;opacity:0;width:1px;height:1px}
+.filters b{font-size:13px;font-variant-numeric:tabular-nums}
+#query{padding:9px 12px;border-radius:8px;font:inherit;font-size:14px;background:white;color:var(--ink);width:221px;border:1px solid #cfdadd}
+#query:focus{outline:2px solid #389793}
+.grid{display:grid;grid-template-columns:120px minmax(0,2fr) minmax(0,1.3fr) 115px 140px 12px;align-items:center;gap:16px;padding:20px 22px}
+.grid.head{padding-block:12px;background:#f0f4f5;color:#4c636e;font-size:13px;border-radius:14px 14px 0 0;font-weight:600}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;overflow-wrap:anywhere}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:#f8fbfb}
+details:last-child summary{border-radius:0 0 14px 14px}
+summary::after{content:"";width:7px;height:7px;border:solid #5f7782;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(225deg)}
+.badge{font-size:13px;color:var(--fg);background:var(--bg);border-radius:6px;gap:7px;font-weight:650;width:fit-content;padding:5px 10px}
+.task{font-weight:600;line-height:1.6}
+.task small{font-size:12px;font-weight:400}
+.next,.who,.date{font-size:14px}
+.reason{color:#a04126;font-weight:550}
+.date{font-variant-numeric:tabular-nums}
+.timeline{padding:0 24px 19px 46px;overflow-wrap:anywhere;background:#f8fbfb}
+article{border-left:2px solid #c8d9db;padding:9px 18px 13px;position:relative;font-size:14px}
+article::before{content:"";position:absolute;left:-6px;top:16px;width:10px;height:10px;background:#467780;border-radius:50%}
+dl{display:grid;grid-template-columns:106px minmax(0,1fr);gap:5px 10px;margin:10px 0 0}
+dt{color:var(--muted)}
+dd{margin:0}
+a{color:#00665d;text-underline-offset:3px}
+.empty{text-align:center;color:var(--muted);padding:50px 20px}
+footer{margin:18px 0 45px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+code{font-size:12px}
+@media(max-width:1000px){
+.grid{grid-template-columns:115px minmax(0,2fr) minmax(0,1.4fr) 84px 101px 9px;gap:10px;padding:16px}
+.source{padding:0 12px}
+}
+@media(max-width:780px){
+.bar{height:53px}.heading{align-items:start;flex-direction:column;margin-top:24px}.stamp{text-align:left}.stamp small{display:inline;margin-right:8px}h1{font-size:26px}
+.sources{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0;padding:15px 3px}
+.source+.source:nth-child(odd){border:0}.source strong{font-size:15px}.source small{font-size:12px}
+.grid.head{display:none}.grid{grid-template-columns:1fr 1fr 14px;gap:12px 6px}
+.grid::after{grid-column:3;grid-row:1}
+.task,.next{grid-column:1/-1}.task{grid-row:2}.next{grid-row:3}.who{grid-column:2;grid-row:1;text-align:right;padding-right:8px}
+.who small,.date small{display:inline;margin-left:6px}.date{grid-column:1/-1;color:var(--muted);font-size:13px}
+.timeline{padding:0 10px 10px 18px}article{padding:5px 8px 16px 12px}dl{grid-template-columns:76px minmax(0,1fr)}
+.toolbar{margin-top:16px}.filters label{font-size:13px;padding:7px 8px}#query{width:100%;font-size:16px}details:first-of-type{border:0}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="3" width="11" height="22" rx="3" fill="#6cd7c0"/><rect x="15" y="3" width="12" height="9" rx="3" fill="#dbf5f0"/><rect x="15" y="15" width="12" height="10" rx="3" fill="#71abca"/></svg>Agent Dashboard</div>
+<span class="tag"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2"/><path d="M6 9V6a4 4 0 018 0v3M10 12v3"/></svg>唯讀快照</span>
+</div></header>
+<div id="demo" hidden></div>
+<main>
+<div class="heading"><div><h1>任務回報</h1><p class="sub">依來源觀測時間判斷時效。展開任務可查看交接紀錄、驗收證據與未執行項目。</p></div>
+<div class="stamp"><small>最後匯入 · 台北時間</small><strong id="stamp">尚無回報</strong></div></div>
+<section class="sources" id="sources" aria-label="五個回報來源"></section>
+<div class="toolbar"><div class="filters" id="filters" role="radiogroup" aria-label="篩選狀態"></div>
+<input type="search" id="query" placeholder="搜尋任務、專案或來源" aria-label="搜尋任務、專案或來源"></div>
+<section class="table" aria-label="各任務最近一次回報">
+<div class="grid head"><span>狀態</span><span>任務與進度</span><span>阻塞與下一步</span><span>來源</span><span>觀測時間</span></div>
+<div id="rows"></div>
+<noscript><p class="empty">請開啟 JavaScript 以計算時效，或閱讀同目錄的 task-status.md 歷史紀錄。</p></noscript>
+</section>
+<footer><span>僅顯示已匯入的回報。重新整理不會連線至來源，也不會延長時效。</span><code id="digest" title="815ee22a9c9d479fd329adf4e56012d516c4b09d3ba724d7cc7616628b7e1067"></code></footer>
+</main>
+<script id="snapshot" type="application/json">{
+  "read_only": true,
+  "schema_version": 1,
+  "sources": {
+    "claude": {
+      "offline": false,
+      "ttl_seconds": 3600
+    },
+    "codex": {
+      "offline": false,
+      "ttl_seconds": 3600
+    },
+    "dot": {
+      "offline": false,
+      "ttl_seconds": 3600
+    },
+    "gemini": {
+      "offline": false,
+      "ttl_seconds": 3600
+    },
+    "muse": {
+      "offline": false,
+      "ttl_seconds": 3600
+    }
+  },
+  "tasks": {
+    "DASH5-CODEX-INTEGRATION": [
+      {
+        "actor": "codex",
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "codex-97ce3d12e7cd3c35023f2903d9a95331",
+        "evidence": [],
+        "model": null,
+        "next_step": "獨立核對候選版本及可公開的回報內容。",
+        "not_run": [
+          "遠端 CI",
+          "正式驗收",
+          "平台連線"
+        ],
+        "observed_at": "2026-12-17T14:07:33+08:00",
+        "published_at": "2026-12-17T14:07:49+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "2e02769d131046d77c025d8429eb43577375b090",
+        "source_provider": "codex",
+        "source_ref": "codex:integration:2e02769",
+        "state": "REPORTED",
+        "summary": "五來源看板已在本機整合。127 項 Python 測試、4 項時效測試及 6 種畫面寬度檢查通過。",
+        "task_id": "DASH5-CODEX-INTEGRATION",
+        "verification": null
+      },
+      {
+        "actor": "codex",
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "codex-6b58827a787ff55ef49f3bf07d120393",
+        "evidence": [],
+        "model": null,
+        "next_step": "驗證交接、過期、阻塞與驗收證據。",
+        "not_run": [],
+        "observed_at": "2026-12-17T13:52:51+08:00",
+        "published_at": "2026-12-17T14:00:20+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "90de2ee0bdb3c50b2cc90c70df7a6f9f3de0908c",
+        "source_provider": "codex",
+        "source_ref": "codex:90de2ee",
+        "state": "IN_PROGRESS",
+        "summary": "已定共用事件格式，正在串接回報與驗收檢查。",
+        "task_id": "DASH5-CODEX-INTEGRATION",
+        "verification": null
+      }
+    ],
+    "dash5-claude-adapter": [
+      {
+        "actor": "codex",
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "codex-cc4210a462ad251560610df5c2d18b4f",
+        "evidence": [],
+        "model": null,
+        "next_step": "由 Claude 核對型別診斷及測試檔匯入，再交獨立驗收。",
+        "not_run": [
+          "正式驗收",
+          "遠端 CI"
+        ],
+        "observed_at": "2026-12-17T14:05:15+08:00",
+        "published_at": "2026-12-17T14:07:49+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "f623cae907248ccdef2c91822404213e4ad22b58",
+        "source_provider": "codex",
+        "source_ref": "codex:claude-recheck:f623cae",
+        "state": "REPORTED",
+        "summary": "Claude 回報已匯入，15 項測試全過。靜態檢查另有 6 個 Pyright 診斷和 1 個 Ruff 未使用匯入。",
+        "task_id": "dash5-claude-adapter",
+        "verification": null
+      },
+      {
+        "actor": "claude-code",
+        "adapter": {
+          "dropped_lines": 0,
+          "redactions": 0,
+          "reported_status": "PASS",
+          "source_digest": "sha256:a355877cacd15007427f33e2e0f70e28f34825cf841d6ab2e062727df0c298d2",
+          "version": "claude-adapter/0.1"
+        },
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "claude-a355877cacd15007427f33e2e0f70e28",
+        "evidence": [
+          "https://github.com/kelvinhuang0327/agent-dashboard-data/commit/062729d1453a2e95a877092da916974e28b899e8"
+        ],
+        "metrics": [],
+        "model": null,
+        "next_step": "Codex brings f623cae into the integration branch and publishes the schema, then reruns tests.test_claude_adapter",
+        "not_run": [
+          "check against schema/task-event.schema.json (not published yet)",
+          "Codex and Gemini adapters, combined import and view (Codex integrates)",
+          "push, PR and GitHub CI (not authorized; branch is local)",
+          "independent verification of this attempt"
+        ],
+        "observed_at": "2026-12-17T13:57:55+08:00",
+        "published_at": "2026-12-17T13:57:55+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "f623cae907248ccdef2c91822404213e4ad22b58",
+        "source_provider": "claude",
+        "source_ref": "claude-report:sha256:a355877cacd15007427f33e2e0f70e28f34825cf841d6ab2e062727df0c298d2",
+        "stale_at": "2026-12-20T13:57:55+08:00",
+        "state": "REPORTED",
+        "summary": "Claude adapter for the five-source task board converts exported fable-method reports into draft task events. Local commit f623cae on branch claude/task-status-claude-adapter, not pushed; awaiting Codex integration and independent verification.",
+        "synthetic": false,
+        "task_id": "dash5-claude-adapter",
+        "verification": null
+      }
+    ],
+    "dash5-claude-recheck": [
+      {
+        "actor": "claude-code",
+        "adapter": {
+          "dropped_lines": 0,
+          "redactions": 0,
+          "reported_status": "BLOCKED",
+          "source_digest": "sha256:3766e7428f10f365d95e3e15f064d768a1223a82c9b71a56e98b9573832e9987",
+          "version": "claude-adapter/0.1"
+        },
+        "attempt": 1,
+        "blocker": "A real accepted state needs an independent verifier report published as a pinned public GitHub link and registered by the coordinator. Push and PR are not authorized this round and the verification register is empty.",
+        "event_id": "claude-3766e7428f10f365d95e3e15f064d768",
+        "evidence": [],
+        "metrics": [],
+        "model": null,
+        "next_step": "Owner decides whether a verification report may be published; then an independent verifier reviews 3ace88e and the coordinator registers the result before import",
+        "not_run": [
+          "independent verification and any accepted evidence",
+          "push, PR and remote CI (not authorized this round)",
+          "Dot and Muse sources",
+          "import of these reports into the public snapshot (Codex integrates)"
+        ],
+        "observed_at": "2026-12-17T14:28:33+08:00",
+        "published_at": "2026-12-17T14:28:33+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "3ace88ef9e2888bed6218826bdd6b861f51e9db4",
+        "source_provider": "claude",
+        "source_ref": "claude-report:sha256:3766e7428f10f365d95e3e15f064d768a1223a82c9b71a56e98b9573832e9987",
+        "stale_at": "2026-12-18T14:28:33+08:00",
+        "state": "BLOCKED",
+        "summary": "Recheck of d626c8f done except acceptance. 6 Pyright and 1 Ruff findings fixed in 3ace88e; 128 tests pass on Python 3.9 and 3.14; public output scan clean. Real in-progress and blocked reports recorded. A real accepted state cannot be shown yet.",
+        "synthetic": false,
+        "task_id": "dash5-claude-recheck",
+        "verification": null
+      },
+      {
+        "actor": "claude-code",
+        "adapter": {
+          "dropped_lines": 0,
+          "redactions": 0,
+          "reported_status": "IN_PROGRESS",
+          "source_digest": "sha256:7fb78a01d95fe229f2437a03f62ab604d3b72d6091d440beb11a4078c56e4c5d",
+          "version": "claude-adapter/0.1"
+        },
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "claude-7fb78a01d95fe229f2437a03f62ab604",
+        "evidence": [],
+        "metrics": [],
+        "model": null,
+        "next_step": "fix the 7 findings, rerun the offline suite, scan public output, then report",
+        "not_run": [],
+        "observed_at": "2026-12-17T14:26:30+08:00",
+        "published_at": "2026-12-17T14:28:33+08:00",
+        "repo": "agent-dashboard-data",
+        "revision": "d626c8fbb47c8756f6740feaf88946df59966024",
+        "source_provider": "claude",
+        "source_ref": "claude-report:sha256:7fb78a01d95fe229f2437a03f62ab604d3b72d6091d440beb11a4078c56e4c5d",
+        "stale_at": "2026-12-17T18:26:30+08:00",
+        "state": "IN_PROGRESS",
+        "summary": "Claude is rechecking the local integration candidate d626c8f. 6 Pyright diagnostics and 1 Ruff finding reproduced in the Claude adapter files; fixes and a privacy scan are under way.",
+        "synthetic": false,
+        "task_id": "dash5-claude-recheck",
+        "verification": null
+      }
+    ],
+    "gemini-task-status-adapter": [
+      {
+        "actor": "coordinator",
+        "attempt": 1,
+        "blocker": null,
+        "event_id": "gemini-cbe0bc3556962b03",
+        "evidence": [],
+        "model": null,
+        "next_step": "核對真實匯出與獨立驗收證據。",
+        "not_run": [
+          "平台連線",
+          "正式驗收"
+        ],
+        "observed_at": "2026-12-17T13:59:48+08:00",
+        "published_at": "2026-12-17T14:00:20+08:00",
+        "repo": "agent-dashboard-data",
+        "source_provider": "gemini",
+        "source_ref": "manual:gemini:c71b24f0850d96dcb9c60b93637f9c7a17a0fb19",
+        "state": "REPORTED",
+        "summary": "Gemini 手動匯入工具已交付。協調者重跑本機合成測試，8 項全數通過。",
+        "synthetic": false,
+        "task_id": "gemini-task-status-adapter",
+        "verification": null
+      }
+    ]
+  }
+}
+</script>
+<script>
+"use strict";
+
+const names = {codex: "Codex", claude: "Claude", gemini: "Gemini", dot: "Dot", muse: "Muse"};
+const labels = {ALL: "全部", IN_PROGRESS: "進行中", BLOCKED: "阻塞", REPORTED: "已回報待驗",
+    ACCEPTED: "已驗收", HISTORY: "最後已知", UNKNOWN: "未知"};
+
+function statusAt(event, policy, now) {
+    const start = Date.parse(event.observed_at);
+    const published = Date.parse(event.published_at);
+    const end = Math.min(start + policy.ttl_seconds * 1000,
+        event.stale_at ? Date.parse(event.stale_at) : Infinity);
+    let reason = "";
+    if (policy.offline) reason = "來源離線";
+    else if (!(now >= published && published >= start && Number.isFinite(end))) reason = "時間未確認";
+    else if (now >= end) reason = "已過期";
+    else if (event.state === "UNKNOWN") reason = "訊號不明";
+    return {state: reason ? "HISTORY" : event.state, reason, end};
+}
+
+function mountBoard(data, demoTime) {
+    const byId = id => document.getElementById(id);
+    const node = (tag, text = "", css = "") => {
+        const el = document.createElement(tag);
+        el.className = css;
+        el.textContent = text;
+        return el;
+    };
+    const formatter = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    });
+    const time = value => formatter.format(new Date(value));
+    const tasks = Object.values(data.tasks);
+    const events = tasks.flat().sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
+    if (events.length) {
+        byId("stamp").textContent = time(events.reduce((t, e) => Math.max(t, Date.parse(e.published_at)), 0));
+    }
+    if (demoTime) {
+        byId("demo").hidden = false;
+        byId("demo").textContent = "SYNTHETIC　合成試點 · 固定檢視時間 " + time(demoTime) + " · 不計入正式回報";
+    } else if (data.local_only) {
+        byId("demo").hidden = false;
+        byId("demo").textContent = "本機驗收檢視 · 僅涵蓋所列版本與範圍，私人報告未公開";
+    }
+    byId("digest").textContent = "SHA-256  " + byId("digest").title.slice(0, 12);
+
+    let selected = "ALL";
+    const counters = {};
+    for (const [key, title] of Object.entries(labels)) {
+        if (key === "UNKNOWN") continue;
+        const label = node("label");
+        const input = node("input");
+        input.type = "radio";
+        input.name = "state";
+        input.value = key;
+        input.checked = key === selected;
+        input.onchange = () => { selected = key; refresh(); };
+        label.dataset.state = key;
+        label.append(input);
+        if (key !== "ALL") label.append(node("span", "", "dot"));
+        counters[key] = node("b");
+        label.append(title, counters[key]);
+        byId("filters").append(label);
+    }
+
+    function trace(event) {
+        const box = node("article");
+        const title = names[event.source_provider] + " · 第 " + event.attempt + " 次 · 當時狀態　";
+        box.append(node("strong", title + labels[event.last_known_state || event.state]));
+        const fields = node("dl");
+        function add(label, text) {
+            if (text) fields.append(node("dt", label), node("dd", text));
+        }
+        function links(label, urls) {
+            for (const url of urls) {
+                if (url.startsWith("sha256:")) {
+                    add(label, "已核對本機報告 · " + url);
+                    continue;
+                }
+                if (demoTime) {
+                    add(label, "合成範例 · " + url);
+                    continue;
+                }
+                const link = node("a", url);
+                link.href = url;
+                link.rel = "noopener noreferrer";
+                link.target = "_blank";
+                const dd = node("dd");
+                dd.append(link);
+                fields.append(node("dt", label), dd);
+            }
+        }
+        add("進度", event.summary);
+        add("阻塞", event.blocker);
+        add("下一步", event.next_step);
+        add("未執行", event.not_run.join("、") || "未列出");
+        add("觀測時間", event.observed_at);
+        add("匯入時間", event.published_at);
+        add("來源識別", event.source_ref);
+        add("事件識別", event.event_id);
+        add("回報者", event.actor || "未知");
+        add("模型", event.model ? event.model + " · " + event.model_ref : "未知");
+        add("工作版本", event.revision);
+        add("範圍", event.scope);
+        links("回報證據", event.evidence);
+        for (const metric of event.metrics || []) {
+            const base = metric.denominator ? " / " + metric.denominator : "";
+            add(metric.name, metric.before + " → " + metric.after + base + " " + metric.unit
+                + " · " + metric.scope + " · " + metric.source_pin);
+        }
+        const review = event.verification;
+        const local = review && review.evidence.some(url => url.startsWith("sha256:"));
+        add(local ? "本機驗收" : "正式驗收", review ? review.result + " · " + review.verifier : "尚無驗收證據");
+        if (review) links("驗收證據", review.evidence);
+        box.append(fields);
+        return box;
+    }
+
+    function row(history, status, open) {
+        const e = history[0];
+        const details = node("details");
+        details.open = open;
+        details.dataset.task = e.task_id;
+        const summary = node("summary", "", "grid");
+        const left = node("div");
+        const badge = node("span", "", "badge");
+        badge.dataset.state = status.state;
+        badge.append(node("i", "", "dot"), labels[status.state]);
+        left.append(badge);
+        if (status.reason) {
+            const last = e.last_known_state || e.state;
+            left.append(node("small", status.reason + " · 原為" + labels[last]));
+        }
+        const task = node("div", e.summary, "task");
+        task.append(node("small", e.repo + " · " + e.task_id));
+        const next = node("div", "", "next");
+        if (e.blocker) next.append(node("div", e.blocker, "reason"));
+        next.append(e.next_step || (e.blocker ? "" : "—"));
+        if (e.verification) {
+            const local = e.verification.evidence.some(url => url.startsWith("sha256:"));
+            next.append(node("small", (local ? "本機驗收 " : "驗收 ") + e.verification.result + " · " + e.verification.verifier));
+        }
+        if (e.not_run.length) {
+            const omissions = e.not_run.join("、");
+            next.append(node("small", "未執行 · " + (omissions.length > 48
+                ? e.not_run.length + " 項，展開查看" : omissions)));
+        }
+        const who = node("div", names[e.source_provider], "who");
+        const previous = history.find(item => item.source_provider !== e.source_provider);
+        if (previous) who.textContent = names[previous.source_provider] + " → " + who.textContent;
+        who.append(node("small", (e.actor === "coordinator" ? "手動 · " : "") + "第 " + e.attempt + " 次"));
+        const date = node("div", time(e.observed_at).slice(5, 16), "date");
+        date.title = e.observed_at;
+        date.append(node("small", "到期 " + time(status.end).slice(5, 16)));
+        summary.append(left, task, next, who, date);
+        const timeline = node("div", "", "timeline");
+        timeline.append(...history.map(trace));
+        details.append(summary, timeline);
+        return details;
+    }
+
+    let timer;
+    function refresh() {
+        clearTimeout(timer);
+        const now = demoTime ? Date.parse(demoTime) : Date.now();
+        const status = e => statusAt(e, data.sources[e.source_provider], now);
+        byId("sources").replaceChildren();
+        for (const [provider, name] of Object.entries(names)) {
+            const e = events.find(event => event.source_provider === provider && !event.verification);
+            const tile = node("div", "", "source");
+            const heading = node("strong", name);
+            heading.append(node("span", "", "dot"));
+            let line = "尚無回報";
+            if (e) {
+                const view = status(e);
+                line = (view.reason || "回報") + " · " + time(e.observed_at).slice(5, 16);
+                tile.title = e.observed_at;
+                if (!view.reason) heading.dataset.state = "OBSERVED";
+            } else if (data.sources[provider].offline) line = "離線 · 尚無回報";
+            tile.append(heading, node("small", line));
+            byId("sources").append(tile);
+        }
+        const rows = byId("rows");
+        const opened = new Set([...rows.querySelectorAll("details[open]")].map(d => d.dataset.task));
+        const query = byId("query").value.trim().toLowerCase();
+        const counts = Object.fromEntries(Object.keys(counters).map(k => [k, 0]));
+        const matches = [];
+        const order = ["BLOCKED", "IN_PROGRESS", "REPORTED", "ACCEPTED", "HISTORY"];
+        for (const history of tasks) {
+            const e = history[0];
+            if (!history.some(item => [item.task_id, item.repo, item.summary, item.source_provider,
+                item.blocker, item.next_step, item.event_id, item.source_ref]
+                .some(s => s && s.toLowerCase().includes(query)))) continue;
+            const view = status(e);
+            counts.ALL++;
+            counts[view.state]++;
+            if (selected === "ALL" || selected === view.state) matches.push({history, view});
+        }
+        for (const [key, count] of Object.entries(counts)) counters[key].textContent = count;
+        matches.sort((a, b) => order.indexOf(a.view.state) - order.indexOf(b.view.state)
+            || Date.parse(b.history[0].observed_at) - Date.parse(a.history[0].observed_at));
+        rows.replaceChildren(...matches.map(({history, view}) => row(history, view, opened.has(history[0].task_id))));
+        if (!matches.length) rows.append(node("p", tasks.length ? "沒有符合條件的任務" : "尚無任務回報", "empty"));
+        if (!demoTime) {
+            let delay = 60000;
+            for (const e of events) {
+                for (const t of [status(e).end, Date.parse(e.published_at)]) {
+                    if (t > now) delay = Math.min(delay, t - now);
+                }
+            }
+            timer = setTimeout(refresh, delay);
+        }
+    }
+    byId("query").oninput = refresh;
+    document.addEventListener("visibilitychange", refresh);
+    refresh();
+}
+
+if (typeof module !== "undefined") module.exports = {statusAt};
+
+mountBoard(JSON.parse(document.getElementById("snapshot").textContent), null);
+</script>
+</body>
+</html>

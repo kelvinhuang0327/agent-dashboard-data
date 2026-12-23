@@ -51,7 +51,7 @@ class GenerationTests(unittest.TestCase):
             "coordinator": {x["id"] for x in ds},
             "acceptance": {x["id"] for x in ds if x["status"] == "pending_acceptance"},
         }
-        self.assertEqual(len(files), 6 + len(self.data["decisions"]))
+        self.assertEqual(len(files), 7 + len(self.data["decisions"]))
         for name, expected in ids.items():
             payload = json.loads(files[self.root / f"views/{name}.json"])
             self.assertIs(payload["read_only"], True)
@@ -109,6 +109,42 @@ class GenerationTests(unittest.TestCase):
         self.save()
         self.assertEqual(self.sync(True), 1)
         self.assertTrue(g.load_data(self.src)["pending_decisions"][0]["title"].endswith("!"))
+
+    def test_sync_overlay_rebuilds_brief_and_legacy_without_refreshing(self):
+        self.sync()
+        before = self.src.read_bytes()
+        brief = self.root / "DECISIONS.md"
+        expected = brief.read_bytes()
+        brief.write_text("12/7")
+        self.assertEqual(self.sync(True), 1)
+        self.data.update(updated_at="2026-12-17T14:42:56.876+08:00", pending_decisions=[{"key": "old"}],
+                         decided_decisions=[{"key": "old"}], decision_counts={"pending": 12, "decided": 7},
+                         decisions_updated_at="2026-12-17T06:42:29Z", superseded_keys=["old"])
+        self.save()
+        self.assertEqual(self.sync(True), 1)
+        self.assertEqual(brief.read_text(), "12/7")
+        self.assertEqual(self.sync(), 0)
+        self.assertEqual(self.src.read_bytes(), before)
+        self.assertEqual(brief.read_bytes(), expected)
+        self.assertEqual(self.sync(True), 0)
+        self.assertFalse(g.RETIRED.intersection(g.load_data(self.src)))
+        legacy = g.load_data(self.root / "views/legacy.json")
+        self.assertEqual(legacy["decision_counts"], self.data["decisions_summary"])
+        self.assertEqual(len(legacy["pending_decisions"]), len(g.active(self.data["decisions"])))
+        for row in self.data["decisions"]:
+            self.assertIn(g.link(row), brief.read_text())
+
+    def test_old_writer_cannot_hide_changed_source_or_rollback(self):
+        self.sync()
+        for key, value in (("source", "different"), ("schema_revision", "2.1"),
+                           ("stale_at", "2026-12-17T15:00:00+08:00")):
+            with self.subTest(key=key):
+                edited = dict(self.data, decision_counts={"pending": 12}, **{key: value})
+                raw = g.encode(edited).encode()
+                self.src.write_bytes(raw)
+                with self.assertRaisesRegex(ValueError, "reconcile manually"):
+                    self.sync()
+                self.assertEqual(self.src.read_bytes(), raw)
 
     def test_drift_and_orphans_block_without_deletion(self):
         self.sync()

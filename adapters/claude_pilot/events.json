@@ -1,0 +1,135 @@
+{
+  "adapter_version": "claude-adapter/0.1",
+  "events": [
+    {
+      "actor": "claude-code",
+      "adapter": {
+        "dropped_lines": 0,
+        "redactions": 0,
+        "reported_status": "PASS",
+        "source_digest": "sha256:a355877cacd15007427f33e2e0f70e28f34825cf841d6ab2e062727df0c298d2",
+        "version": "claude-adapter/0.1"
+      },
+      "attempt": 1,
+      "blocker": null,
+      "event_id": "claude-a355877cacd15007427f33e2e0f70e28",
+      "evidence": [
+        {
+          "kind": "source_pin",
+          "ref": "github:kelvinhuang0327/agent-dashboard-data@062729d1453a2e95a877092da916974e28b899e8",
+          "text": "Claude Code; handoff pasted by Owner 2026-12-17; base github:kelvinhuang0327/agent-dashboard-data@062729d1453a2e95a877092da916974e28b899e8 (main after PR #1)"
+        },
+        {
+          "kind": "self_reported",
+          "ref": null,
+          "text": "tests.test_claude_adapter 15 tests, 14 OK and 1 skipped (Codex schema not published)"
+        },
+        {
+          "kind": "self_reported",
+          "ref": null,
+          "text": "full offline suite 99 tests OK, 1 skipped, on Python 3.9.6 and 3.14.4; validate.py and generate.py --check still consistent"
+        }
+      ],
+      "metrics": [],
+      "model": null,
+      "next_step": "Codex brings f623cae into the integration branch and publishes the schema, then reruns tests.test_claude_adapter",
+      "not_run": [
+        "check against schema/task-event.schema.json (not published yet)",
+        "Codex and Gemini adapters, combined import and view (Codex integrates)",
+        "push, PR and GitHub CI (not authorized; branch is local)",
+        "independent verification of this attempt"
+      ],
+      "observed_at": "2026-12-17T13:57:55+08:00",
+      "published_at": "2026-12-17T13:57:55+08:00",
+      "repo": "kelvinhuang0327/agent-dashboard-data",
+      "source_provider": "claude",
+      "source_ref": "github:kelvinhuang0327/agent-dashboard-data@f623cae907248ccdef2c91822404213e4ad22b58",
+      "stale_at": "2026-12-20T13:57:55+08:00",
+      "state": "reported",
+      "summary": "Claude adapter for the five-source task board converts exported fable-method reports into draft task events. Local commit f623cae on branch claude/task-status-claude-adapter, not pushed; awaiting Codex integration and independent verification.",
+      "synthetic": false,
+      "task_id": "dash5-claude-adapter",
+      "verification": null
+    },
+    {
+      "actor": "claude-code",
+      "adapter": {
+        "dropped_lines": 0,
+        "redactions": 0,
+        "reported_status": "IN_PROGRESS",
+        "source_digest": "sha256:7fb78a01d95fe229f2437a03f62ab604d3b72d6091d440beb11a4078c56e4c5d",
+        "version": "claude-adapter/0.1"
+      },
+      "attempt": 1,
+      "blocker": null,
+      "event_id": "claude-7fb78a01d95fe229f2437a03f62ab604",
+      "evidence": [],
+      "metrics": [],
+      "model": null,
+      "next_step": "fix the 7 findings, rerun the offline suite, scan public output, then report",
+      "not_run": [],
+      "observed_at": "2026-12-17T14:26:30+08:00",
+      "published_at": "2026-12-17T14:28:33+08:00",
+      "repo": "kelvinhuang0327/agent-dashboard-data",
+      "source_provider": "claude",
+      "source_ref": "github:kelvinhuang0327/agent-dashboard-data@d626c8fbb47c8756f6740feaf88946df59966024",
+      "stale_at": "2026-12-17T18:26:30+08:00",
+      "state": "in_progress",
+      "summary": "Claude is rechecking the local integration candidate d626c8f. 6 Pyright diagnostics and 1 Ruff finding reproduced in the Claude adapter files; fixes and a privacy scan are under way.",
+      "synthetic": false,
+      "task_id": "dash5-claude-recheck",
+      "verification": null
+    },
+    {
+      "actor": "claude-code",
+      "adapter": {
+        "dropped_lines": 0,
+        "redactions": 0,
+        "reported_status": "BLOCKED",
+        "source_digest": "sha256:3766e7428f10f365d95e3e15f064d768a1223a82c9b71a56e98b9573832e9987",
+        "version": "claude-adapter/0.1"
+      },
+      "attempt": 1,
+      "blocker": "A real accepted state needs an independent verifier report published as a pinned public GitHub link and registered by the coordinator. Push and PR are not authorized this round and the verification register is empty.",
+      "event_id": "claude-3766e7428f10f365d95e3e15f064d768",
+      "evidence": [
+        {
+          "kind": "self_reported",
+          "ref": null,
+          "text": "full offline suite 128 tests OK on Python 3.9.6 and 3.14.4; task_status check consistent; node board tests 4 of 4"
+        },
+        {
+          "kind": "self_reported",
+          "ref": null,
+          "text": "Pyright 0 errors on the Claude adapter files; Ruff clean on the whole tree"
+        },
+        {
+          "kind": "self_reported",
+          "ref": null,
+          "text": "public output scan: task snapshot, both views and Claude exports show no paths, private links, emails or secrets"
+        }
+      ],
+      "metrics": [],
+      "model": null,
+      "next_step": "Owner decides whether a verification report may be published; then an independent verifier reviews 3ace88e and the coordinator registers the result before import",
+      "not_run": [
+        "independent verification and any accepted evidence",
+        "push, PR and remote CI (not authorized this round)",
+        "Dot and Muse sources",
+        "import of these reports into the public snapshot (Codex integrates)"
+      ],
+      "observed_at": "2026-12-17T14:28:33+08:00",
+      "published_at": "2026-12-17T14:28:33+08:00",
+      "repo": "kelvinhuang0327/agent-dashboard-data",
+      "source_provider": "claude",
+      "source_ref": "github:kelvinhuang0327/agent-dashboard-data@3ace88ef9e2888bed6218826bdd6b861f51e9db4",
+      "stale_at": "2026-12-18T14:28:33+08:00",
+      "state": "blocked",
+      "summary": "Recheck of d626c8f done except acceptance. 6 Pyright and 1 Ruff findings fixed in 3ace88e; 128 tests pass on Python 3.9 and 3.14; public output scan clean. Real in-progress and blocked reports recorded. A real accepted state cannot be shown yet.",
+      "synthetic": false,
+      "task_id": "dash5-claude-recheck",
+      "verification": null
+    }
+  ],
+  "source_provider": "claude"
+}
