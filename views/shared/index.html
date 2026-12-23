@@ -895,6 +895,9 @@ const titles={home:"首頁",decisions:"裁定中心",tasks:"任務清單",source
 let packet, data, panel=null, tab="home", filter="pending", scope="reports", query="", selected=null;
 let taskState="work", taskKind="task";
 let commonTasks=true;
+// Outlives redraws so that an automatic update keeps the view; openTasks() resets it.
+const freshTaskLayout=()=>({options:{},grouped:false,collapsed:new Set()});
+let taskLayout=freshTaskLayout();
 let focusTimer=null, taskRepo="", taskQuery="", taskSelection=null, taskSelectionHint="";
 const taskFeed=()=>data.task_feed;
 const taskAttemptValue=r=>Number.isInteger(r?.attempt)&&r.attempt>0?String(r.attempt):"未知";
@@ -933,7 +936,7 @@ function taskLabel(r,now){
 }
 const taskScope=r=>r.members?.length>1?r.repo+"（"+r.members.join("、")+"）":r.repo;
 function openTasks(state="",kind="",repo="",row=null){
-  commonTasks=true;taskState=state;taskKind=kind;taskRepo=repo;taskQuery="";
+  commonTasks=true;taskState=state;taskKind=kind;taskRepo=repo;taskQuery="";taskLayout=freshTaskLayout();
   const target=row?uniqueTask(row):null;
   taskSelection=target?taskKey(target):null;
   taskSelectionHint=row&&!target?"返回任務前重新核對失敗：Repo、代號與 attempt 不是唯一組合，未選取任務。":"";
@@ -981,6 +984,8 @@ function homeView(){
   const now=Date.now(), focus=window.DeskFocus.partition(rows,now);
   const list=(state="",kind="task")=>window.DeskFocus.listRows(focus,{state,kind,mode:"current"});
   const attention=window.DeskFocus.listRows(focus,{state:"attention",mode:"all"});
+  // Same filter the task list applies on open, history included.
+  const opened=(state="",kind="")=>window.DeskFocus.listRows(focus,{state,kind}).length;
   const entry=r=>{
     const b=button("",()=>openTasks("","","",r),"item");
     b.append(taskLine(r,now));return b;
@@ -995,11 +1000,11 @@ function homeView(){
   $("counts").append(stats);
   if(feed)$("counts").append(sourceSummary(feed));
   if(feed){
-    $("counts").append(small("上方執行狀態只計逐項任務，未回報不代表沒有工作。跨專案項目在總表只計一次。"),
+    $("counts").append(small("上方執行狀態只計逐項任務，未回報不代表沒有工作。下方按鈕含歷史紀錄。跨專案項目在總表只計一次。"),
       div("row",...Object.entries(kindNames).map(([key,label])=>
-        button(label+" "+list("",key).length,()=>openTasks("",key))),
-        button("阻塞缺件 "+list("incomplete").length,()=>openTasks("incomplete","task")),
-        button("最後已知 "+list("last","").length,()=>openTasks("last"))));
+        button(label+" "+opened("",key),()=>openTasks("",key))),
+        button("阻塞缺件 "+opened("incomplete","task"),()=>openTasks("incomplete","task")),
+        button("最後已知 "+opened("last"),()=>openTasks("last"))));
     if(feed.warnings?.length)$("counts").append(small(feed.warnings.join(" · ")));
   }else{
     $("counts").append(small("此版本未附跨 Repo 任務清單。回報與清冊分開顯示，無法由總數推算任務。"),
@@ -1049,13 +1054,18 @@ function unifiedTasks(){
   for(const name of ["",...taskFeed().repos]){const o=node("option",name||"所有 Repo");o.value=name;repo.append(o)}
   const q=node("input");q.type="search";q.placeholder="搜尋任務、Repo 或來源";q.setAttribute("aria-label","搜尋任務");
   repo.value=taskRepo;q.value=taskQuery;
-  const options={}, collapsed=new Set();
+  const {options,collapsed}=taskLayout;
   const controls=[];
   function addFilter(key,title,entries){
     const el=node("select");el.setAttribute("aria-label",title);
     for(const [value,label] of [["",title],...entries]){
       const o=node("option",label);o.value=value;el.append(o);
     }
+    // Keep a chosen value selectable after it leaves the data, so it never filters unseen.
+    if(options[key]&&!entries.some(([value])=>value===options[key])){
+      const o=node("option",options[key]);o.value=options[key];el.append(o);
+    }
+    el.value=options[key]||"";
     el.onchange=()=>{options[key]=el.value;show()};controls.push(el);
   }
   const choices=key=>[...new Set(rows.map(r=>window.DeskList.known(r[key])?r[key]:"未知"))].sort()
@@ -1064,11 +1074,12 @@ function unifiedTasks(){
   addFilter("executor","所有執行者",choices("executor"));
   addFilter("freshness","所有時效",[["fresh","時效內"],["last","最後已知"],["week","近七天"],["missing","時間未知"]]);
   for(const [key,label] of [["from","回報起日"],["to","回報迄日"]]){
-    const el=node("input");el.type="date";el.setAttribute("aria-label",label);
+    const el=node("input");el.type="date";el.setAttribute("aria-label",label);el.value=options[key]||"";
     el.onchange=()=>{options[key]=el.value;show()};
     const wrap=node("label",label+" ");wrap.append(el);controls.push(wrap);
   }
-  const group=node("input");group.type="checkbox";group.onchange=show;
+  const group=node("input");group.type="checkbox";group.checked=taskLayout.grouped;
+  group.onchange=()=>{taskLayout.grouped=group.checked;show()};
   const toggle=node("label");toggle.append(group," 依 Repo 分組");
   const headings=div("row task-sort");
   bar.replaceChildren(repo,kind,select,q,...controls,toggle,headings);
