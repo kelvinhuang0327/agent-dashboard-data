@@ -21,7 +21,7 @@ test("Taipei dates and filters use source time and keep unknowns last",()=>{
 });
 test("exclude plans and withdrawals, and keep historical failure visible",()=>{
   assert.deepEqual(metrics(rows,classified),{
-    count:4,blocked:1,accepted:1,withdrawn:1,excluded:1,archived:2,
+    count:4,blocked:1,accepted:1,historical_accepted:0,withdrawn:1,excluded:1,archived:2,
     by_current_state:{blocked:1,last:2,accepted:1},
     by_historical_state:{blocked:1,reported:1,accepted:1,failed:1}
   });

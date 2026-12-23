@@ -16,10 +16,16 @@
   const HISTORICAL_STATES = new Set(["accepted", "withdrawn"]);
   const REVIEW_STATES = new Set([
     "reported", "blocked", "incomplete", "failed", "unverified",
-    "refuted", "conflict", "unknown", "last",
+    "refuted", "conflict", "unknown", "last", "not_run",
   ]);
   const LABELS = Object.freeze({
     unknown: "狀態未知",
+    not_run: "未執行",
+    blocked: "任務阻塞",
+    incomplete: "阻塞缺件",
+    failed: "回報失敗",
+    refuted: "驗收未通過",
+    unverified: "驗收證據不足",
     offline: "來源離線",
     expired: "回報已逾期",
     time_anomaly: "時間異常",
@@ -101,6 +107,8 @@
     const ownerAction = explicitOwnerAction(row);
     const originalReasons = Array.isArray(source.reasons) ? source.reasons : [];
     const reasons = originalReasons.filter(code => code !== "owner_action_required" || ownerAction);
+    const originalState = source.original_state || source.raw_state || source.state;
+    if (["not_run", "blocked", "incomplete", "failed", "refuted", "unverified"].includes(originalState)) reasons.push(originalState);
     if (ownerAction && !reasons.includes("owner_action_required")) reasons.push("owner_action_required");
 
     const reasonFlags = { ...(source.reason_flags || {}), owner_action_required: ownerAction };
@@ -108,7 +116,7 @@
       ...source,
       reason_flags: reasonFlags,
       reasons,
-      reason_tags: reasonTags(reasons),
+      reason_tags: [...new Set(reasonTags(reasons))],
       gaps: gapsOf(source),
       owner_action_required: ownerAction,
       needs_verification: false,
