@@ -30,10 +30,17 @@
     return state;
   }
   function appendDecision(container, decision, link, document) {
+    const option = value => {
+      if (!value) return null;
+      const match = (decision.options || []).find(item => item.id === value);
+      return match?.label || value;
+    };
     const fields = [
       ["問題", decision.question],
-      ["建議", decision.recommendation || decision.result],
-      ["理由", decision.detail || decision.next_step],
+      ["建議", option(decision.recommendation)],
+      ["結果", option(decision.result)],
+      ["依據", Array.isArray(decision.evidence) ? decision.evidence.join("、") : decision.evidence],
+      ["下一步", decision.next_step],
       ["狀態", decision.status],
       ["版本", decision.version],
     ];

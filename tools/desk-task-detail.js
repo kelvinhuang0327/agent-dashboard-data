@@ -22,6 +22,7 @@
     }
     return [...new Set(safe)];
   };
+  const providers = {codex:"Codex",claude:"Claude",gemini:"Gemini",dot:"Dot",muse:"Muse","copilot-daemon":"Copilot Daemon"};
   function renderTimeline(container, events, options = {}) {
     const document = options.document || globalThis.document;
     const create = (tag, text, cls = "") => {
@@ -54,10 +55,16 @@
       const evidence = evidenceFor(event);
       const item = document.createElement("div");
       item.className = "subbox";
-      item.append(create("small", `時間：${observed ? (options.formatDate || ((x) => x))(observed) : UNKNOWN} · 第 ${attempt} 次 · 平台：${provider || UNKNOWN}`));
+      item.append(create("small", `時間：${observed ? (options.formatDate || ((x) => x))(observed) : UNKNOWN} · 第 ${attempt} 次 · 平台：${providers[provider] || provider || UNKNOWN}`));
       item.append(create("small", `執行者：${event.executor || UNKNOWN} · 狀態：${previous ? stateLabel(previous) : UNKNOWN} → ${stateLabel(current)}`));
       item.append(create("small", `版本：${event.revision || event.version || UNKNOWN}`));
-      item.append(create("small", `可公開證據：${evidence.length ? evidence.join("、") : UNKNOWN}`));
+      if (event.summary) item.append(create("p", `摘要：${event.summary}`));
+      if (Array.isArray(event.not_run) && event.not_run.length) item.append(create("small", `未執行：${event.not_run.join("、")}`));
+      const allEvidence = Array.isArray(event.evidence) ? event.evidence : [];
+      const withheld = allEvidence.filter(value => !safeEvidence(typeof value === "string" ? value : value && (value.ref || value.url))).length;
+      if (evidence.length) item.append(create("small", `可公開證據：${evidence.join("、")}`));
+      if (withheld) item.append(create("small", `另有 ${withheld} 項未公開`));
+      if (!evidence.length && !withheld) item.append(create("small", `可公開證據：${UNKNOWN}`));
       container.append(item);
       previous = current;
     }

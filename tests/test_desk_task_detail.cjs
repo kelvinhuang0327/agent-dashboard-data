@@ -44,7 +44,7 @@ test('linked task shows decision question, recommendation, reason, status and ve
   const box = new FakeElement('div');
   const task = { kind: 'task', repo: 'RepoA', code: 'T7', attempt: 2 };
   const ruling = { id: 'D7', version: 'v3', question: '如何處理？', recommendation: '採方案 A',
-    detail: '因為風險較低。', status: 'pending' };
+    evidence: ['因為風險較低。'], status: 'pending' };
   const link = { repo: 'RepoA', code: 'T7', attempt: 2, decision_id: 'D7', ruling_version: 'v3',
     evidence_ref: `sha256:${'a'.repeat(64)}`, evidence_summary_sha256: 'a'.repeat(64), evidence_verified: true, state: 'linked' };
   const state = links.renderTaskLinks(box, task, [ruling], [link], () => {}, doc);
@@ -65,4 +65,24 @@ test('changed ruling version shows current decision and asks for recheck; missin
   const missing = new FakeElement('div');
   links.renderTaskLinks(missing, { repo: 'RepoA', code: 'T7', attempt: null }, [ruling], [], () => {}, doc);
   assert.match(flatten(missing).map((item) => item.textContent).join('\n'), /正整數嘗試次數/);
+});
+
+test('timeline retains summary, not run, provider name and withheld evidence count', () => {
+  const box = new FakeElement('div');
+  detail.renderTimeline(box, [{source_provider:'codex', summary:'交付摘要', not_run:['整合測試'], evidence:['/private/hidden']}], {document:doc});
+  const text = flatten(box).map(x=>x.textContent).join('\n');
+  for (const value of ['Codex','交付摘要','整合測試','另有 1 項未公開']) assert.ok(text.includes(value), value);
+  assert.doesNotMatch(text, /private/);
+});
+
+test('linked decision displays option labels, result, evidence and next step separately', () => {
+  const box = new FakeElement('div');
+  const task = {repo:'Example',code:'T1',attempt:1};
+  const decision = {id:'D1',version:'v1',question:'問題',recommendation:'apply',result:'reject',options:[{id:'apply',label:'採用'},{id:'reject',label:'拒絕'}],evidence:['證據一'],next_step:'後續'};
+  const link = {repo:'Example',code:'T1',attempt:1,decision_id:'D1',ruling_version:'v1',evidence_ref:`sha256:${'a'.repeat(64)}`,evidence_summary_sha256:'a'.repeat(64),evidence_verified:true,state:'linked'};
+  links.renderTaskLinks(box, task, [decision], [link], ()=>{}, doc);
+  let text=flatten(box).map(x=>x.textContent).join('\n');
+  for(const value of ['建議：採用','結果：拒絕','依據：證據一','下一步：後續']) assert.ok(text.includes(value),value);
+  decision.recommendation=null; links.renderTaskLinks(box, task, [decision], [link], ()=>{}, doc);
+  text=flatten(box).map(x=>x.textContent).join('\n'); assert.match(text,/建議：未提供/);
 });

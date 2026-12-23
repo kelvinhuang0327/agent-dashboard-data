@@ -1,5 +1,5 @@
 {
-  "sha256": "f4c0f4edbc85a5734e4bfbb35a1e2b21d007dbd69a8aac42ddeb28e0b35de170",
+  "sha256": "86a3552a5f7f99efae65467901f2f9011ff302cd7c431b910989a419687b7418",
   "snapshot": {
     "read_only": true,
     "format": 1,
@@ -37,6 +37,7 @@
           "A": "needs_review",
           "B": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "c811c2e35a7f0766b5fa766ee0af67bd1899ec9ede25ba9c79c6a683ee9b5440",
@@ -79,6 +80,7 @@
           "A": "needs_review",
           "other": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "8d3b8f7147116b1abdd36f7652e4f762e9122fdcce13ab8c0fdc5fb3a7eacb9b",
@@ -119,6 +121,7 @@
           "skip": "needs_review",
           "continue": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "04cde303260322f42be1666b55303e018839417dc6cf04c3e3334dd51ee2dfda",
@@ -159,6 +162,7 @@
           "exclude": "needs_review",
           "replay": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "cee9c3c210a12dc3ea5e825e5af48e8c25543d695a6d4bb089d36adbd77a42fa",
@@ -199,6 +203,7 @@
           "freeze": "needs_review",
           "update": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "e0501606f2900cab7683e0f61da9794a446fcec19bf813244466a3e61d0b6d4c",
@@ -239,6 +244,7 @@
           "skip": "needs_review",
           "override": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "bb53df5e4c2ca9e218b9a37bf231db95fa8467d9ca18c882c79e5a332ec64e72",
@@ -279,6 +285,7 @@
           "public": "needs_review",
           "private": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "aaee1708a48e006f5a451722b35330ab83eb03b5ec013429d4fd3e575d1ff204",
@@ -317,6 +324,7 @@
           "remove": "needs_review",
           "include": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "483d95b9fc073b78adb6e5cfc8e384c3b5c56353bfbfd479cadc1b18fd7f37d9",
@@ -358,6 +366,7 @@
           "recreate": "needs_review",
           "manual": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "cde689d69bff71804874ee848acca81fbc422fb82c925ee67d71670aa5c01b48",
@@ -399,6 +408,7 @@
           "merge": "pr_merge",
           "wait": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "5babc0324c7d47a416bb14a6764cc19f40f37ae1623e450f0bb1fdff40087875",
@@ -440,6 +450,7 @@
           "update-merge": "needs_review",
           "wait": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "e940e5904f7889a5e8cd29b28ac64034782155605322e1560fdf3d14a60ddd88",
@@ -487,6 +498,7 @@
           "wait": "defer",
           "close": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "2a3850d401d2846a1b367faab93188da68ddc0008e2a7b2359af8c7d61f72c6c",
@@ -528,6 +540,7 @@
           "synthetic-only": "needs_review",
           "defer": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "4ed9fa08972a0a26cf1be6f3099e100aef0e69f7bfe2a65ac975ab035420e09e",
@@ -569,6 +582,7 @@
           "A-reserve": "needs_review",
           "other": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "983b5b3c38791d717090675888920b7c46739c127fb050db71985dc7b4972693",
@@ -609,6 +623,7 @@
           "accept": "needs_review",
           "hold": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "d047b8c44069e5ad99a084b44f1752922f0176043811293501cafb72285159e1",
@@ -656,6 +671,7 @@
           "push": "needs_review",
           "hold": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "335403fa458f25ac6d341491951bb38fd20adcfa99228ca7b3b211caadbda964",
@@ -701,6 +717,7 @@
           "apply": "needs_review",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {},
         "parts": {
           "question": "08a846c4d9f2b8004b9d34c51b48de2cad500e1b525e817e751cdc02087ad374",
@@ -748,6 +765,7 @@
           "app-permission": "needs_review",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {},
         "parts": {
           "question": "09c426c76af4a9a043601940a9946aa8ccac75e537e2c2a114b8a8704e26cfee",
@@ -789,6 +807,7 @@
           "redact": "needs_review",
           "keep": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "5bd8eab5beccf0837767a913a67253cdc5a119b59290e280aa8dd896a9a91654",
@@ -831,6 +850,7 @@
           "close": "needs_review",
           "keep": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "6bffaf27625fa0796221065de0155af8d48aebc69c1b4b12c49a70e59ffc5799",
@@ -877,6 +897,7 @@
           "keep-if-clean": "needs_review",
           "rollback": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "637a28304d4e4895d83545e3fe1d878678bd9f050b7d8e259875e448213df525",
@@ -920,6 +941,7 @@
           "run": "needs_review",
           "defer": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "e5a0c4e9b9bc1ae444a7661848369c50d215d5dbc6093d7d811ebb6fe0a68c92",
@@ -966,6 +988,7 @@
           "precheck": "mac_precheck",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {},
         "parts": {
           "question": "dc3dc86ee9cb7d7c73f8d03352878f45e6188833927caea41a73a49c0764add9",
@@ -1008,6 +1031,7 @@
           "write": "needs_review",
           "defer": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "2f8073e43edf7da15a3071fb45342d0ba4037952926a334ded22d4732ca1a3b1",
@@ -1050,6 +1074,7 @@
           "provide": "needs_review",
           "defer": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "e05ab4cd45d9c0e2dedefe4bd473b4dbde060285ce4f0d3d2ea7593836f3876f",
@@ -1093,6 +1118,7 @@
           "drill": "needs_review",
           "defer": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "bce0d9c980672a93cfcc9891dbb0e7c0f151ac0b00fd9a440f6fe23e3c5f659c",
@@ -1149,6 +1175,7 @@
           "write": "mac_write",
           "defer": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {
           "mac-readonly-precheck": [
             "pending",
@@ -1210,6 +1237,7 @@
           "write": "mac_write",
           "defer": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {
           "mac-readonly-precheck": [
             "pending",
@@ -1271,6 +1299,7 @@
           "write": "mac_write",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {
           "mac-readonly-precheck": [
             "pending",
@@ -1324,6 +1353,7 @@
           "inventory": "mac_inventory",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {},
         "parts": {
           "question": "5b6fd34ce0e1cf57773787497ca492e81940b04f0a7b89dae84dc54354e7dbf3",
@@ -1380,6 +1410,7 @@
           "copy_view": "mac_copy",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {
           "mac-p2-inventory": [
             "pending",
@@ -1441,6 +1472,7 @@
           "replay": "mac_replay",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {
           "mac-p2-copy-view": [
             "pending",
@@ -1493,6 +1525,7 @@
           "drill": "mac_drill",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {},
         "parts": {
           "question": "70638c1e12156a266bea3f87c84cfaeaaf6f921f251329f43d4ce18c310a6667",
@@ -1542,6 +1575,7 @@
           "drill": "mac_drill",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {},
         "parts": {
           "question": "ca65571a280844058aac45295ad68a550a0709ea190826aaa732983d457144a6",
@@ -1592,6 +1626,7 @@
           "keep-three": "needs_review",
           "defer": "defer"
         },
+        "owner_action_required": true,
         "dependencies": {},
         "parts": {
           "question": "d70bb208948612092e28d63735275df235c805754154cf6e9b2b1504c472622f",
@@ -1638,6 +1673,7 @@
           "lan-tls": "needs_review",
           "public-tls-auth": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "5e70d27bc21a60cb566b58f212b32f078eac5e6dba861f75628d8642135e62ce",
@@ -1684,6 +1720,7 @@
           "deidentified-corpus": "needs_review",
           "policy-first": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "0b53a6088aea6387066658d1ab57c541d4bc4d0c40e885e7dbaf80683e3cb73e",
@@ -1730,6 +1767,7 @@
           "mit-changelog": "needs_review",
           "apache-2-changelog": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "c1092cdc1aecbea235f6d7e0285f64f7cf2734967df736e134228b6ba49c9c94",
@@ -1776,6 +1814,7 @@
           "relax-24.x": "needs_review",
           "defer": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "ecd0be6f13ac82cb5b922f63e2360f6c063b4e0136a644537e19d8f1c0e022ef",
@@ -1822,6 +1861,7 @@
           "lan-tls": "needs_review",
           "production": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "f5bf636e01422329c845f325fa1b9d501056da8b12557d0ce0ff0a7ac4e84d6a",
@@ -1873,6 +1913,7 @@
           "exclude-ci": "needs_review",
           "nightly": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "4a4f6ee39560decde2c03a776e82824fad45ca4f3d9fa71416e10d8015cfba43",
@@ -1923,6 +1964,7 @@
           "stay-capacitor-8": "needs_review",
           "partial-platform": "needs_review"
         },
+        "owner_action_required": true,
         "dependencies": {},
         "parts": {
           "question": "e39aeac48a119855b2bf655f910e973f5a460486c524c2ee55a42540fb662274",
@@ -1969,6 +2011,7 @@
           "revise-wording": "needs_review",
           "defer": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "19763b3ac8e870edfdd5a4d0fcd20a20e72d7fe2e8587e612f839f2e66b59c40",
@@ -2015,6 +2058,7 @@
           "partial-expansion": "needs_review",
           "full-expansion": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "3615ebe61f184ac82ed1c62434b8afcb752686793dc6d999eb97a3f4d50b3184",
@@ -2061,6 +2105,7 @@
           "mask-and-reseal": "needs_review",
           "defer": "defer"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "32a2f45bb265701a0ba40755c186c18225fec72cd89aa6227c7b938ee442d177",
@@ -2106,6 +2151,7 @@
           "pause-sync-only": "needs_review",
           "maintain-sync": "needs_review"
         },
+        "owner_action_required": false,
         "dependencies": {},
         "parts": {
           "question": "c22e63b0c624f3e1148f7c7be2f32f97804656c438db9f61f979f177c5c991d8",

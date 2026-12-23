@@ -114,8 +114,6 @@ function homeView(){
   const ownerTasks=rows.filter(r=>r.owner_action_required===true);
   const ownerDecisions=data.decisions.filter(r=>category(r)==="pending"&&
     (r.owner_action_required===true||packet.private?.rulings?.items?.[r.id]?.owner_action_required===true));
-  const ownerItems=[...ownerTasks.map(row=>({row,label:"任務明確標記"})),
-    ...ownerDecisions.map(row=>({row,label:"裁定需要 Owner"}))];
   // Same filter the task list applies on open, history included.
   const opened=(state="",kind="")=>window.DeskFocus.listRows(focus,{state,kind}).length;
   const entry=r=>{
@@ -129,8 +127,12 @@ function homeView(){
   if(feed)for(const [key,label] of cats){
     const b=button(label,()=>openCurrent(key));b.append(node("b",list(key).length));stats.append(b);
   }
-  if(feed)box.append(div("box pad stack",node("h2","待本人處理 · "+ownerItems.length+" 筆"),
-    ...(ownerItems.length?ownerItems.map(({row,label})=>div("choice",small(label),entry(row))):[small("目前沒有明確標記待本人處理的項目。")])));
+  box.append(div("box pad stack",node("h2","待本人處理 · "+(ownerTasks.length+ownerDecisions.length)+" 筆"),
+    node("h3","任務 · "+ownerTasks.length+" 筆"),
+    ...ownerTasks.map(row=>div("choice",small("任務明確標記"),entry(row))),
+    node("h3","裁定 · "+ownerDecisions.length+" 筆"),
+    ...ownerDecisions.map(row=>div("choice",small("裁定需要 Owner"),button(row.question,()=>navigate("decisions",row.id)))),
+    ...(!ownerTasks.length&&!ownerDecisions.length?[small("目前沒有明確標記待本人處理的項目。")]:[])));
   const decisionLabel=(packet.private?.rulings?panel.reviewCurrent?.():fresh())?"待裁定":"待裁定（最後已知）";
   const b=button(decisionLabel,()=>navigate("decisions"));b.append(node("b",pending.length));stats.append(b);
   $("counts").append(stats);
@@ -562,15 +564,20 @@ function decision(r){
 }
 function sources(){
   const grid=div("sources");
-  for(const [provider,name] of Object.entries(names)){
+  for(const [provider,name] of Object.entries({...names,...Object.fromEntries(Object.keys(taskFeed()?.intake||{}).map(key=>[key,names[key]||key]))})){
     const tasks=Object.values(data.reports.tasks).flat().filter(t=>t.source_provider===provider);
     const imported=packet.private?.handoffs?.rows?.filter(t=>t.provider===provider)||[];
-    const e=[...tasks,...imported]
-      .sort((a,b)=>Date.parse(b.observed_at)-Date.parse(a.observed_at))[0];
-    const meta=packet.private?.refresh_meta||{};
-    grid.append(div("stack",node("h3",name),small(e?reportStatus(e).note:"尚無回報"),
-      small("最後成功讀取 "+timestampOrUnknown(meta.last_success)),
-      small("最近失敗 "+(meta.failure_class||"無"))));
+    const events=[...tasks.map(row=>({row,imported:false,at:row.observed_at})),
+      ...imported.map(row=>({row,imported:true,at:row.observed}))];
+    const latest=events.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0))[0];
+    const intake=taskFeed()?.intake?.[provider]||{};
+    const count=value=>Number.isInteger(value)&&value>=0?String(value):"未知";
+    const note=latest?(latest.imported
+      ? (latest.row.title||latest.row.code||"未知")+" · "+(taskNames[latest.row.state]||latest.row.state||"未知")+" · "+timestampOrUnknown(latest.at)
+      : reportStatus(latest.row)?.note||"未知"):"尚無回報";
+    grid.append(div("stack",node("h3",name),small(note),
+      small("最後成功讀取 "+timestampOrUnknown(intake.last_success_at)),
+      small("有效匯出 "+count(intake.loaded)+" · 拒收 "+count(intake.skipped))));
   }
   $("extra").append(grid, div("box pad stack",node("h2","Dot 與 Muse 共讀同一版"),
     node("p","使用同一份 snapshot.json 的 SHA-256 比對版本。匯入時按照原始時效顯示，不會延長觀測。"),

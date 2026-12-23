@@ -95,7 +95,7 @@ def package(root=ROOT, *, raw=None, ledger=None):
     for r in rows.values():
         fields = ("id", "question", "repo", "status", "options", "priority", "result", "recommendation",
                   "depends_on", "next_step", "decided_at", "target_repos", "requires", "detail",
-                  "evidence", "option_actions")
+                  "evidence", "option_actions", "owner_action_required")
         item = {k: r[k] for k in fields if k in r}
         item["evidence"] = [shared_evidence(line) for line in r["evidence"]]
         item["dependencies"] = {key: [rows[key]["status"], rows[key]["result"]] for key in r["depends_on"]}
