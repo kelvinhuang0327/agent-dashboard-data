@@ -514,6 +514,15 @@ def collect(cfg, reports, *, private_dir=None, exports=None, online=True):
                                           "next": clean(gap.get("next_step"))})
         row.pop("_verified_alias", None)
         row.pop("_identity_verified", None)
+    if private_dir is not None:
+        try:
+            for row in private_pr_rows(private_dir, repos):
+                key = row["repo"], row["code"]
+                if key in tasks:
+                    continue
+                tasks[key] = row
+        except ERRORS:
+            warnings.append("PR 列無法核對，已略過。")
     return {"rows": list(tasks.values()), "cards": cards, "intake": intake, "warnings": sorted(set(warnings)),
             "import_details": diagnostics,
             "repos": sorted(repos | {r["repo"] for r in cards} | {key[0] for key in tasks})}
@@ -530,3 +539,47 @@ def private_sources(folder, reports, *, exports=None, online=True):
         return collect(cfg, reports, private_dir=folder, exports=exports, online=online)
     except ERRORS:
         return {"rows": [], "cards": [], "repos": [], "warnings": ["本機交接來源無法核對，請檢查設定與工作區。"]}
+
+
+def private_pr_rows(folder, repos):
+    """Read an already collected private PR projection without contacting GitHub."""
+    file = folder / "pr-rows.json"
+    if not file.exists() and not file.is_symlink():
+        return []
+    try:
+        if file.is_symlink() or file.stat().st_uid != os.getuid() or file.stat().st_mode & 0o077:
+            raise ValueError("private PR rows required")
+        document = json.loads(read(file)[0], object_pairs_hook=_unique)
+        if (not isinstance(document, dict) or document.get("format") != 1
+                or document.get("source") != "GitHub PR" or not isinstance(document.get("rows"), list)
+                or not isinstance(document.get("repos"), list)):
+            raise ValueError("invalid PR rows document")
+        allowed = set(repos)
+        seen = set()
+        rows = []
+        for row in document["rows"]:
+            if (not isinstance(row, dict) or row.get("kind") != "pr"
+                    or row.get("origin_kind") != "github_pr" or row.get("repo") not in allowed
+                    or not isinstance(row.get("code"), str)
+                    or re.fullmatch(r"pr-[1-9][0-9]*", row["code"]) is None
+                    or not isinstance(row.get("title"), str)
+                    or row.get("source") != "GitHub PR"
+                    or not isinstance(row.get("head_commit"), str)
+                    or re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", row["head_commit"]) is None
+                    or not isinstance(row.get("updated_at"), str) or not row["updated_at"]
+                    or not isinstance(row.get("observed"), str) or not row["observed"]
+                    or (row.get("merged_at") is not None and not isinstance(row.get("merged_at"), str))
+                    or row.get("state") not in ("reported", "unknown")
+                    or row.get("provider") is not None or row.get("platform") is not None
+                    or row.get("executor") is not None or row.get("model") is not None
+                    or row.get("acceptance_eligible") is not False):
+                raise ValueError("invalid PR row")
+            key = row["repo"], row["code"]
+            if key in seen:
+                raise ValueError("duplicate PR row")
+            seen.add(key)
+            rows.append(dict(row, refs=[{"file": "pr-rows.json", "source": "GitHub PR"}],
+                             metadata_gaps=[]))
+        return rows
+    except ERRORS:
+        raise ValueError("invalid private PR rows") from None

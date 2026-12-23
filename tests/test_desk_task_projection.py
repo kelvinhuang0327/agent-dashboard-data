@@ -44,6 +44,10 @@ class ProjectionTests(TestCase):
         self.assertIn("work-one", body)
         self.assertNotIn("desk-private.js", body)
 
+    def test_pr_adapter_is_added_only_to_private_html(self):
+        self.assertNotIn("DeskPrivatePR.install", html({"snapshot": {}, "sha256": ""}))
+        self.assertIn("DeskPrivatePR.install", html())
+
     def test_individual_report_is_distinct_from_continuing_task_ledger(self):
         result = project({"rows": [{"repo": "Alpha", "code": "one", "state": "reported",
                                     "kind": "task", "origin_kind": "individual_report"}],

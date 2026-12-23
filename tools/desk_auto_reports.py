@@ -45,7 +45,13 @@ def convert(slot, raw, published, owner):
         pattern = r"(?im)^([ \t]*(?:[-*] )?(?:\*\*)?STATUS(?:\*\*)?[:：](?:\*\*)?[ \t]*)(NOT[ _]RUN|FAIL(?:ED)?)[ \t]*\r?$"
         status = re.search(pattern, raw["status_text"])
         text = re.sub(pattern, r"\1UNKNOWN", raw["status_text"])
+        # The report entry only accepts SHA-256 pins as evidence; from_report accepts only
+        # public links. Keep the pins in the private row, as _safe_event never projects them.
+        evidence = fields.get("evidence", [])
+        pins = [item for item in evidence if re.fullmatch(r"sha256:[0-9a-fA-F]{64}", str(item))]
+        fields["evidence"] = [item for item in evidence if item not in pins]
         event = from_report(text, **fields, published_at=published)
+        event["evidence"] += pins
         if status:
             event["state"] = "FAILED" if status[2].upper().startswith("FAIL") else "NOT_RUN"
         event["scope"] = raw["scope"]
