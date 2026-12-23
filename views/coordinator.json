@@ -1,10 +1,10 @@
 {
  "view": "coordinator",
  "read_only": true,
- "data_sha256": "7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0",
+ "data_sha256": "a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421",
  "schema_revision": "2.2",
- "updated_at": "2026-12-22T20:38:55+08:00",
- "stale_at": "2026-12-22T21:38:55+08:00",
+ "updated_at": "2026-12-23T13:08:41+08:00",
+ "stale_at": "2026-12-23T14:08:41+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",
@@ -41,7 +41,7 @@
    ],
    "recommendation": "precheck",
    "decision_file": "decisions/mac-readonly-precheck.md",
-   "next_step": "owner 在 Mac 跑唯讀預檢並回報，寫入另行核准",
+   "next_step": "B 類，待 Owner 裁定：建議 defer（不另做獨立預檢，之後每次寫入以 msa_merge.py 的預覽為準）。本卡沒有預檢通過收據，依賴它的 v2 卡仍不得執行。",
    "depends_on": [],
    "blocks": [
     "mac-chain-execute",
@@ -86,7 +86,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/mac-chain-execute.md",
-   "next_step": "唯讀核對既有 85 組收據；已執行或無法確認時不得重跑。僅在確認缺口、指定範圍並取得本項授權後才可執行。",
+   "next_step": "A 類，待 Owner 確認：「85 組串接已由 12-16 與 12-18 的正式串接涵蓋，本卡結案、不重跑」。略過的 cohort 不在本卡授權內。",
    "depends_on": [
     "mac-readonly-precheck"
    ],
@@ -136,7 +136,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/mac-ranking-recalc.md",
-   "next_step": "須核對串接結果、排名預覽、備份及本項授權；不能藉此重跑串接或寫入 v2。",
+   "next_step": "A 類，待 Owner 確認：「排行在讀取時依串接結果計算，不需要重算寫入裁定，本卡結案」。",
    "depends_on": [
     "mac-readonly-precheck"
    ],
@@ -186,7 +186,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/mac-lotto-v2-write.md",
-   "next_step": "核對排名、v2 預覽及暫存庫指紋；本項須另核准並由 Owner 親自確認 y，不碰正式庫。",
+   "next_step": "B 類，待 Owner 裁定：建議 defer。待重複批次核對完，只對最後要入庫的那一批走 msa_merge.py 預覽與 y 確認；本卡不授權任何寫入。",
    "depends_on": [
     "mac-readonly-precheck"
    ],
@@ -236,7 +236,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/mac-p2-inventory.md",
-   "next_step": "先核定允許列出的欄位。不搬移、不上傳資料庫、不回放。",
+   "next_step": "B 類，待 Owner 裁定：建議 defer 並停止追蹤 P2 清單。若仍要清單，僅限本機唯讀，不搬移、不上傳資料庫、不回放。",
    "depends_on": [],
    "blocks": [
     "mac-p2-copy-view"
@@ -280,7 +280,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/mac-p2-copy-view.md",
-   "next_step": "先驗清單。另核對資料最小化、目的地、可讀對象及期限；未逐項明確核准不得傳輸，亦不得回放。",
+   "next_step": "B 類，待 Owner 裁定：建議 defer。本機回放不需要把複本交給外部；任何傳輸仍須另行逐項核准。",
    "depends_on": [
     "mac-p2-inventory"
    ],
@@ -332,7 +332,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/mac-p2-execute.md",
-   "next_step": "驗證唯讀複本、指紋與執行環境後另核准回放。不回寫原庫，不延伸至其他批次。",
+   "next_step": "B 類，待 Owner 裁定：建議 defer 並以本機回放流程取代 P2 路線；不回寫原庫，不延伸到其他批次。",
    "depends_on": [
     "mac-p2-copy-view"
    ],
@@ -382,7 +382,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/mac-fp-keychain.md",
-   "next_step": "只使用隔離測試金鑰及合成資料建立、檢查、還原並比對。不得存取真實備份或公開金鑰。",
+   "next_step": "B 類，待 Owner 裁定：建議 drill，程式前置已具備。只使用隔離測試金鑰及合成資料建立、檢查、還原並比對，不得存取真實備份。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -424,7 +424,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/mac-healthy-keychain.md",
-   "next_step": "只使用隔離測試金鑰及合成資料建立、檢查、還原並比對。不得存取真實備份或公開金鑰。",
+   "next_step": "B 類，待 Owner 裁定：建議 drill，照 repo 手冊以合成資料及隔離測試金鑰執行，不得存取真實備份。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -468,7 +468,7 @@
    ],
    "recommendation": "defer",
    "decision_file": "decisions/fp-canonical-surface.md",
-   "next_step": "維持現況；決定前只做設計與 synthetic 演練。",
+   "next_step": "B 類，待 Owner 裁定：建議 single-canonical，以 /inventory-shopping 為準（加密備份、稽核與 CSRF 都做在這個面）；同時決定 location、expiresOn 要保留欄位或接受捨棄。裁定前不改真實資料。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -512,7 +512,7 @@
    ],
    "recommendation": "stay-capacitor-8",
    "decision_file": "decisions/in-native-signing-release.md",
-   "next_step": "維持待裁定；不放行原生簽章發行或依賴升級。",
+   "next_step": "B 類，待 Owner 裁定：建議 stay-capacitor-8、暫不發行；要發行時再排 Mac 簽章驗收。不放行原生簽章發行或大版本升級。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -556,7 +556,7 @@
    ],
    "recommendation": "push",
    "decision_file": "decisions/biglotto-replay-push.md",
-   "next_step": "GitHub 查無原提交 8efa357 或對應 PR，故維持 blocked；取得可核對的遠端提交與合併證據後再結案。",
+   "next_step": "A 類，待 Owner 確認：「大樂透配對回放工具已由 #854 併入 main，8efa357 不需再推送，本卡結案」。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -600,7 +600,7 @@
    ],
    "recommendation": "apply",
    "decision_file": "decisions/ci-patch-branch-protection.md",
-   "next_step": "owner 確認 branch protection",
+   "next_step": "B 類，待 Owner 裁定：建議認定上述已合併 PR 即本卡的 CI patch 並結案；若另有未套用的 patch，請指出內容。InnovativeNovels 是否加分支保護需另行決定。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -645,7 +645,7 @@
    ],
    "recommendation": "app-permission",
    "decision_file": "decisions/workflow-patches.md",
-   "next_step": "owner 處理權限或手動套用",
+   "next_step": "B 類，待 Owner 裁定：建議 defer，不替 App 增加 Workflows 權限；之後的 workflow 變更照常開 PR。若仍有某個雲端代理的 patch 沒套上，請指出是哪一個。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -689,7 +689,7 @@
    ],
    "recommendation": "measure-then-decide",
    "decision_file": "decisions/in-journeys-in-ci.md",
-   "next_step": "維持待裁定；先量測時長增量與穩定性。",
+   "next_step": "A 類，待 Owner 確認：「Journeys 已在每支 PR 的 CI 執行，維持現狀，本卡不適用並結案」。現有三個選項沒有「已納入」這一項。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,
@@ -730,7 +730,7 @@
    ],
    "recommendation": "keep-if-clean",
    "decision_file": "decisions/in-workers2-stability.md",
-   "next_step": "追蹤至 5 支 PR",
+   "next_step": "A 類，待 Owner 確認：「5 支 PR 首跑全綠、零 rerun，保留 workers:2 並結案」。台帳回填另在 InnovativeNovels 處理。",
    "depends_on": [],
    "blocks": [],
    "claimed_by": null,

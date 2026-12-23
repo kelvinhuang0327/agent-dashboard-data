@@ -1,8 +1,8 @@
 # mac-lotto-v2-write
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -34,7 +34,7 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: capacity, lease, source&#95;fingerprint, destination
-- `next_step`: 核對排名、v2 預覽及暫存庫指紋；本項須另核准並由 Owner 親自確認 y，不碰正式庫。
+- `next_step`: B 類，待 Owner 裁定：建議 defer。待重複批次核對完，只對最後要入庫的那一批走 msa&#95;merge.py 預覽與 y 確認；本卡不授權任何寫入。
 
 ## Evidence
 
@@ -42,3 +42,7 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - Source note: (mac-v2-write)
 - docs/migration-v2.2.md
 - Implementation attribution: docs/migration-v2.2.md (not an owner ruling)
+- 2026-12-23 查證（B 類）：查無本卡所稱「按 y 寫入指定暫存庫」的紀錄，正式併庫紀錄也沒有大樂透 v2。本機名稱與規模最接近的是 12-15 建立的 v2 待入庫暫存結果（78 個策略、95,558 個策略×期），尚未併入正式庫；是否就是本卡原指的 76 組，無法確認。
+- 2026-12-23 本機唯讀紀錄（不公開原檔）：12-23 盤點建議不要直接匯入，78 個策略中 74 個已出現在其他待入庫批次，直接匯入會重複。期別與票面尚未核對。
+- 2026-12-23 現行規則：建暫存庫是一般資料任務，只有寫正式庫需要 Owner 在終端機輸入 y。
+- 2026-12-23 規則與併庫 PR： https://github.com/kelvinhuang0327/MathStatisticalAnalysis/blob/e1c8ce6401c0da0210cbab112094d33f1768c989/AGENTS.md https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/828

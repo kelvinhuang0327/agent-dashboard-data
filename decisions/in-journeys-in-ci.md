@@ -1,8 +1,8 @@
 # in-journeys-in-ci
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -33,9 +33,13 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: target, scope
-- `next_step`: 維持待裁定；先量測時長增量與穩定性。
+- `next_step`: A 類，待 Owner 確認：「Journeys 已在每支 PR 的 CI 執行，維持現狀，本卡不適用並結案」。現有三個選項沒有「已納入」這一項。
 
 ## Evidence
 
 - migration-v2.2.json: in-journeys-in-ci
 - owner direction: keep pending
+- 2026-12-23 查證（A 類）：Journeys 已在 CI。#20（2026-12-12 合併，早於本卡建立）把原 test:e2e:journeys 併入每支 PR 都跑的 e2e job。
+- 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/InnovativeNovels/pull/20
+- 2026-12-23 Actions 紀錄與 repo 文件：57 個測試中 36 個是 journeys（4 種裝置各 9 個），全部通過；整個測試步驟約 1 分鐘，e2e job 約 2 分鐘。原生 iOS/Android 旅程測試不在 CI。
+- 2026-12-23 紀錄與說明： https://github.com/kelvinhuang0327/InnovativeNovels/actions/runs/50478378139 https://github.com/kelvinhuang0327/InnovativeNovels/blob/e48566fb152c17ed7a9179c4a6d12ec5fdbdc5cd/README.md

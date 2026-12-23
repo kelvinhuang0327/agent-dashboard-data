@@ -1,8 +1,8 @@
 # mac-chain-execute
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -34,7 +34,7 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: capacity, lease, source&#95;fingerprint, destination
-- `next_step`: 唯讀核對既有 85 組收據；已執行或無法確認時不得重跑。僅在確認缺口、指定範圍並取得本項授權後才可執行。
+- `next_step`: A 類，待 Owner 確認：「85 組串接已由 12-16 與 12-18 的正式串接涵蓋，本卡結案、不重跑」。略過的 cohort 不在本卡授權內。
 
 ## Evidence
 
@@ -42,3 +42,6 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - Source note: (mac-v2-write)
 - docs/migration-v2.2.md
 - Implementation attribution: docs/migration-v2.2.md (not an owner ruling)
+- 2026-12-23 查證（A 類）：串接工具 #784 為 85 個多版本 cohort 而做；#801 記載 116 條串接、退役 214 個版本、略過 92 個。
+- 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/784 https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/801
+- 2026-12-23 本機唯讀併庫紀錄（不公開原檔）：正式串接實際執行過兩次，皆經終端機確認並先備份。12-16 串 116 組（退役 214、略過 92）；12-18 串 141 組（退役 321、略過 89）。沒有剛好 85 組的批次。

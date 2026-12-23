@@ -1,8 +1,8 @@
 # ci-patch-branch-protection
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -33,8 +33,12 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: head, base, required&#95;checks, review, mergeable, behind
-- `next_step`: owner 確認 branch protection
+- `next_step`: B 類，待 Owner 裁定：建議認定上述已合併 PR 即本卡的 CI patch 並結案；若另有未套用的 patch，請指出內容。InnovativeNovels 是否加分支保護需另行決定。
 
 ## Evidence
 
 - estimated SPS weekly save 96-120 min, IN &#126;35 min (inferred)
+- 2026-12-23 查證（B 類）：GitHub API 顯示 Stock-Prediction-System 的 main 有分支保護、要求 3 項檢查；InnovativeNovels 的 main 沒有保護。
+- 2026-12-23 兩 repo 已合併的 CI 加速：SPS 的 #104、#114、#119，InnovativeNovels 的 #37。查過底冊歷史與 2026-12-17 交接紀錄，找不到本卡所稱 patch 的內容，無法認定就是這些 PR。
+- 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/Stock-Prediction-System/pull/104 https://github.com/kelvinhuang0327/Stock-Prediction-System/pull/114 https://github.com/kelvinhuang0327/Stock-Prediction-System/pull/119 https://github.com/kelvinhuang0327/InnovativeNovels/pull/37
+- 2026-12-23 repo workflow 檔： https://github.com/kelvinhuang0327/Stock-Prediction-System/blob/56b9563cdb41685472ca1846653dfafecd7833eb/.github/workflows/test-gate.yml https://github.com/kelvinhuang0327/InnovativeNovels/blob/e48566fb152c17ed7a9179c4a6d12ec5fdbdc5cd/.github/workflows/ci.yml

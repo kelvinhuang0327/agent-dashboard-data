@@ -1,8 +1,8 @@
 # in-native-signing-release
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:08:41+08:00 · 自 **2026-12-23T14:08:41+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `a49e8356410fd90e331a59420b684da1593529b9ac4cdf6cf778b56392b63421`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -33,9 +33,13 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: target, scope
-- `next_step`: 維持待裁定；不放行原生簽章發行或依賴升級。
+- `next_step`: B 類，待 Owner 裁定：建議 stay-capacitor-8、暫不發行；要發行時再排 Mac 簽章驗收。不放行原生簽章發行或大版本升級。
 
 ## Evidence
 
 - migration-v2.2.json: in-native-signing-release
 - owner direction: keep pending
+- 2026-12-23 查證（B 類）：仍為 Capacitor 8。#33 的 Capacitor 9 升版未合併，#35 暫略大版本，#40 只併入遷移前置清單。
+- 2026-12-23 PR： https://github.com/kelvinhuang0327/InnovativeNovels/pull/33 https://github.com/kelvinhuang0327/InnovativeNovels/pull/35 https://github.com/kelvinhuang0327/InnovativeNovels/pull/40
+- 2026-12-23 repo 文件與 workflow：清單寫明尚未遷移、簽章發行驗收待裁定；CI 不跑原生測試與簽章。
+- 2026-12-23 文件： https://github.com/kelvinhuang0327/InnovativeNovels/blob/e48566fb152c17ed7a9179c4a6d12ec5fdbdc5cd/docs/capacitor-9-migration-checklist.md https://github.com/kelvinhuang0327/InnovativeNovels/blob/e48566fb152c17ed7a9179c4a6d12ec5fdbdc5cd/.github/workflows/ci.yml
