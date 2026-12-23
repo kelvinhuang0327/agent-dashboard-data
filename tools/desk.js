@@ -299,16 +299,18 @@ function unifiedTasks(){
         if(r.archived)detail.append(small("歷史帳本 · 未提供回報時間。來源閘門通過不代表獨立驗收。"));
         if(r.completed_at)detail.append(small("來源記錄完成時間 "+date(r.completed_at)+" · 不作為狀態觀測時間"));
         if(r.previous_codes?.length)detail.append(small("較早嘗試 "+r.previous_codes.join("、")));
-        const history=(data.reports.tasks[r.code]||[]).filter(e=>e.repo===r.repo)
-          .sort((a,b)=>b.attempt-a.attempt||Date.parse(b.observed_at)-Date.parse(a.observed_at));
-        if(history.length)detail.append(more("回報時間線 · "+history.length+" 筆",
-          ...history.map(e=>div("subbox",small("第 "+e.attempt+" 次 · "+date(e.observed_at)+" · "+(names[e.source_provider]||e.source_provider)),
-            small((reportStates[e.state]||"未知")+" · "+e.summary),small("版本 "+(e.revision||"未知")),
-            ...(e.not_run?.length?[small("未執行 "+e.not_run.join("、"))]:[])))));
+        const history=(data.reports.tasks[r.code]||[]).filter(e=>e.repo===r.repo);
+        const timeline=history.length?history:(r.timeline||[]);
+        const timelineBox=more("逐次更新紀錄 · "+timeline.length+" 筆");
+        if(window.DashTaskDetail)window.DashTaskDetail.renderTimeline(timelineBox,timeline,{
+          archived:r.archived===true,lastState:r.last_state||taskNames[r.state]||r.state,
+          lastObserved:r.observed?date(r.observed):r.observed_date||"未提供",
+          formatDate:value=>date(value),
+          stateLabel:value=>reportStates[value]||taskNames[value]||value||"未提供"
+        });
+        else timelineBox.append(small("逐次更新紀錄呈現功能未提供。"));
+        detail.append(timelineBox);
         if(r.verdict_ref)detail.append(small("獨立驗收 "+date(r.verdict_at)+" · "+r.verdict_ref));
-        if(r.timeline?.length)detail.append(more("交接與重試 · "+r.timeline.length+" 筆",
-          ...r.timeline.map(e=>div("subbox",small("第 "+e.attempt+" 次 · "+date(e.observed)+" · "+(names[e.provider]||e.provider)),
-          small(reportStates[e.state]||taskNames[e.state]||e.state),small("版本 "+(e.revision||"未知")),small("來源指紋 "+e.pin)))));
         if(r.revision)detail.append(small("交付版本 "+r.revision));
         if(privateRow?.version&&!r.revision)detail.append(small("本機交付版本 "+privateRow.version));
         if(r.verifier&&r.verifier!=="未知")detail.append(small("驗收者 "+r.verifier));

@@ -116,6 +116,7 @@ def html(packet=None):
         (tools / "desk-list.js").read_text(encoding="utf-8") + "\n" + \
         (tools / "desk-decision-link-model.js").read_text(encoding="utf-8") + "\n" + \
         (tools / "desk-shared-decision-links.js").read_text(encoding="utf-8") + "\n" + \
+        (tools / "desk-task-detail.js").read_text(encoding="utf-8") + "\n" + \
         (tools / "desk-task-attention-details.js").read_text(encoding="utf-8") + "\n" + \
         (tools / "desk.js").read_text(encoding="utf-8")
     if packet is None:
