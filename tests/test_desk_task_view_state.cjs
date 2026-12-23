@@ -40,15 +40,22 @@ function desk(rows) {
   context.window = context;
   for (const name of ["desk-attention.js", "desk-focus.js", "desk-list.js", "desk.js"])
     vm.runInContext(source(name), context, {filename: name});
+  let reports = {};
   const present = next => context.present({sha256: "a".repeat(64), private: {},
     snapshot: {updated_at: "2026-12-19T00:00:00Z", stale_at: "2026-12-19T01:00:00Z",
-      decisions: [], ledgers: [], reports: {tasks: {}, sources: {}},
+      decisions: [], ledgers: [], reports: {tasks: reports, sources: {}},
       task_feed: {rows: next, repos: [...new Set(next.map(r => r.repo))]}}});
   present(rows);
   const bar = () => all($("filters"));
   return {
     present,
     go: tab => context.navigate(tab),
+    openFromDecision: (code, repo) => {
+      reports = {[code]: [{repo}]};
+      present(rows);
+      context.navigate("tasks", code);
+    },
+    statButton: label => all($("counts")).find(el => el.tag === "button" && el.textContent === label),
     control: label => bar().find(el => el.attributes["aria-label"] === label),
     group: () => bar().find(el => el.type === "checkbox"),
     sortButton: label => bar().find(el => el.tag === "button" && el.textContent.startsWith(label)
@@ -135,4 +142,30 @@ test("home type, incomplete and last-known buttons count the rows they open", ()
     assert.ok(shown > 0, label);
     assert.equal(ui.codes().length, shown, label);
   }
+});
+
+test("home status buttons and headings open only the current rows they count", () => {
+  const fresh = {observed: "2026-12-19T00:00:00Z", until: "2099-01-01T00:00:00Z"};
+  const rows = ["running", "blocked", "reported"].flatMap(state => [
+    row(state + "-now", {...fresh, state, blocker: "x", next: "y"}),
+    row(state + "-old", {...fresh, state, blocker: "x", next: "y", archived: true}),
+  ]);
+  for (const [state, label] of [["running", "進行中"], ["blocked", "阻塞"], ["reported", "已回報待驗"]]) {
+    const ui = desk(rows);
+    ui.statButton(label).onclick();
+    assert.deepEqual(ui.codes(), [state + "-now"], label);
+    ui.present(rows);
+    assert.deepEqual(ui.codes(), [state + "-now"], label + " after refresh");
+    // Picking a status by hand is a new question, history included.
+    change(ui.control("任務狀態"), state === "running" ? "reported" : state);
+    assert.equal(ui.codes().length, 2, label + " after picking a status");
+  }
+});
+
+test("opening a task from a decision is not hidden by earlier filters", () => {
+  const ui = desk([row("A1")]);
+  ui.go("tasks");
+  change(ui.control("回報起日"), "2027-01-01");
+  ui.openFromDecision("A1", "a");
+  assert.deepEqual(ui.codes(), ["A1"]);
 });
