@@ -33,6 +33,10 @@ def project(feed):
     allowed = {name for raw in feed.get("repos", []) if isinstance(raw, str)
                and (name := text(raw)) == raw and name}
     for r in feed["rows"]:
+        # GitHub rows belong only to the Mac's private view. Never copy them
+        # into the locally shareable task projection.
+        if r.get("kind") == "pr":
+            continue
         row = {
             "repo": text(r.get("repo"), "跨專案"),
             "code": text(r.get("code"), "未知"),

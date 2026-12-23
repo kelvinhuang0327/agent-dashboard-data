@@ -122,6 +122,8 @@ def html(packet=None):
         scripts += "\n" + (tools / "desk-private-decision-link-picker.js").read_text(encoding="utf-8")
         scripts += "\n" + (tools / "desk-private.js").read_text(encoding="utf-8")
         scripts += "\n" + (tools / "desk-repos.js").read_text(encoding="utf-8")
+        scripts += "\n" + (tools / "desk-pr-private.js").read_text(encoding="utf-8")
+        scripts += "\nwindow.DeskPrivatePR.install({root:window,focus:window.DeskFocus,list:window.DeskList,kinds:kindNames,redraw:()=>{if(packet)draw();}});"
     return template.replace("{{CODE}}", scripts).replace(
         "{{SNAPSHOT}}", json.dumps(packet, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
 

@@ -113,6 +113,63 @@ class RepoFeeds(TestCase):
                          ("codex", "worker-1", None))
         self.assertTrue(all(rows[1].get(k) is None for k in ("provider", "actor", "model")))
 
+    def _pr_feed(self, row):
+        self._pr_config()
+        file = self.base / "pr-rows.json"
+        put(file, {"format": 1, "source": "GitHub PR", "repos": [], "rows": [row]})
+        file.chmod(0o600)
+        return file
+
+    def _pr_config(self):
+        config = self.base / "repo-sources.json"
+        put(config, {"workspace": str(self.base), "repos": ["Alpha", "Beta"]})
+        config.chmod(0o600)
+
+    @staticmethod
+    def _pr_row(repo="Alpha", code="pr-9", state="reported"):
+        return {"repo": repo, "code": code, "title": "Synthetic pull request", "state": state,
+                "kind": "pr", "origin_kind": "github_pr", "source": "GitHub PR",
+                "head_commit": "a" * 40, "updated_at": "2026-12-22T10:11:12Z",
+                "observed": "2026-12-22T10:11:12Z", "merged_at": None,
+                "provider": None, "platform": None,
+                "executor": None, "model": None, "acceptance_eligible": False}
+
+    def test_pr_rows_are_read_offline_and_missing_file_keeps_old_feed(self):
+        self._pr_config()
+        self.assertFalse(private_sources(self.base, self.events)["rows"])
+        self._pr_feed(self._pr_row())
+        result = private_sources(self.base, self.events)
+        self.assertEqual([(row["repo"], row["code"], row["kind"]) for row in result["rows"]],
+                         [("Alpha", "pr-9", "pr")])
+
+    def test_malformed_or_over_permissive_pr_file_is_skipped_with_warning(self):
+        file = self._pr_feed(self._pr_row())
+        file.write_text("not json")
+        malformed = private_sources(self.base, self.events)
+        self._pr_feed(self._pr_row()).chmod(0o644)
+        permissive = private_sources(self.base, self.events)
+        self.assertFalse(malformed["rows"])
+        self.assertTrue(malformed["warnings"])
+        self.assertFalse(permissive["rows"])
+        self.assertTrue(permissive["warnings"])
+
+    def test_existing_task_with_same_repo_and_code_is_preserved(self):
+        existing = {"repo": "Alpha", "code": "pr-9", "title": "Existing task", "state": "blocked",
+                    "kind": "task", "refs": [], "metadata_gaps": []}
+        self._pr_config()
+        self._pr_feed(self._pr_row(state="unknown"))
+        def round_for(repo, *_args):
+            return ([existing], [], {"file": "round/README.md"}) if repo == "Alpha" else None
+        with patch("tools.desk_handoffs.round_list", side_effect=round_for):
+            result = private_sources(self.base, self.events)
+        self.assertEqual(result["rows"], [existing])
+
+    def test_pr_projection_is_omitted_from_shareable_rows(self):
+        from tools.desk_task_projection import project
+
+        shared = project({"rows": [self._pr_row()], "repos": ["Alpha"], "warnings": []})
+        self.assertEqual(shared["rows"], [])
+
     def test_markdown_labels_are_explicit_and_unambiguous(self):
         self.prompt("a1-work", "one.txt")
         file = self.scratch / "a1-work-20261217/summary.md"
@@ -320,14 +377,17 @@ class RepoFeeds(TestCase):
     def test_seven_numbering_plan_and_current_report_are_separate(self):
         self.cfg["seven"] = True
         f = self.base / "2026-12-17-seven-repo-handoff/Kelvin-seven-repo-handoff-20261217.md"
-        raw = ("## 交接\n### Healthy｜2/4\n- **本輪實作：** 已交測試結果。\n"
-               "## 下一輪\n1. Healthy 驗證新版本\n## 附註\n9. 不納入\n")
+        raw = ("## 交接\n### FakeAlpha｜2/4\n- **本輪實作：** 已交測試結果。\n"
+               "## 下一輪\n1. FakeAlpha 驗證新版本\n## 附註\n9. 不納入\n")
         put(f, raw)
-        before = self.rows()
+        with patch.dict("tools.desk_handoffs.GROUPS", {"FakeAlpha": "FakeAlpha"}):
+            before = self.rows()
         self.assertEqual([r["state"] for r in before], ["reported", "unknown"])
         self.assertEqual([r["kind"] for r in before], ["summary", "plan"])
-        put(f, raw.replace("1. Healthy", "4. Healthy"))
-        self.assertEqual(self.rows()[1]["code"], before[1]["code"])
+        put(f, raw.replace("1. FakeAlpha", "4. FakeAlpha"))
+        with patch.dict("tools.desk_handoffs.GROUPS", {"FakeAlpha": "FakeAlpha"}):
+            after = self.rows()
+        self.assertEqual(after[1]["code"], before[1]["code"])
 
     def test_new_task_report_can_replace_a_registration_but_not_predate_it(self):
         self.prompt("a1-work", "one.txt")
