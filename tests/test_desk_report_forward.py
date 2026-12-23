@@ -261,10 +261,10 @@ def test_local_paths_and_fake_secrets_are_still_refused(tmp_path: Path, field: s
 
 
 @pytest.mark.parametrize("field", ["SUMMARY", "NOT_RUN"])
-def test_codex_converter_refusal_names_the_field(tmp_path: Path, field: str) -> None:
+def test_codex_converter_allows_relative_paths_in_public_text(tmp_path: Path, field: str) -> None:
     code, reason = send(tmp_path, "codex", standard("codex", **{field: "checked tools/example.py"}))
-    assert (code, reason) == (2, f"{field}: unsafe text refused (Codex public-text rule)")
-    assert exports(tmp_path, "codex") == []
+    assert (code, reason) == (0, None)
+    assert len(exports(tmp_path, "codex")) == 1
 
 
 @pytest.mark.parametrize("mode", ["--hook", "--message-file"])
