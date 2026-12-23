@@ -35,7 +35,7 @@ def project(feed):
     for r in feed["rows"]:
         # GitHub rows belong only to the Mac's private view. Never copy them
         # into the locally shareable task projection.
-        if r.get("kind") == "pr":
+        if r.get("kind") == "pr" or r.get("_run_guard_omit_shared"):
             continue
         row = {
             "repo": text(r.get("repo"), "跨專案"),
@@ -63,6 +63,10 @@ def project(feed):
             } for g in r.get("metadata_gaps", []) if isinstance(g, dict)],
             **({"note": text(r.get("note"))} if r.get("note") else {}),
         }
+        if r.get("_run_guard_private"):
+            row.update(title="任務摘要僅在本機顯示", blocker="", next="")
+            if "note" in row:
+                row["note"] = "本機收尾紀錄已更新。"
         key = row["repo"], row["code"]
         if key in identities:
             raise ValueError("共讀任務識別碼重複，請核對來源。")
