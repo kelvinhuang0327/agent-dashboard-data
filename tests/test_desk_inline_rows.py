@@ -60,3 +60,43 @@ def test_round_list_includes_an_explicit_inline_task(tmp_path):
     assert [row["code"] for row in rows] == ["DASH15-P3"]
     assert rows[0]["state"] == "pending"
     assert rows[0]["refs"][0]["line"] == 1
+
+
+def write_round(tmp_path, *codes):
+    folder = tmp_path / "next-round-20261222"
+    folder.mkdir()
+    lines = []
+    for number, code in enumerate(codes):
+        (folder / f"p{number}.txt").write_text(
+            f"tools/msa_start {code} --goal example-goal-{number}\n", encoding="utf-8")
+        lines.append(f"- [第 {number} 項範例任務](p{number}.txt)")
+    (folder / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_task_codes_containing_sk_are_not_mistaken_for_credentials(tmp_path):
+    from tools.desk_rounds import round_list
+
+    codes = ["sgt1-task-start-free-space-record", "ptg2-pytest-disk-gate-measured-pr"]
+    write_round(tmp_path, *codes)
+    rows, warnings, _ = round_list("ExampleRepo", tmp_path)
+    assert [row["code"] for row in rows] == codes
+    assert not warnings
+
+
+def test_one_rejected_code_hides_only_itself_and_is_not_echoed(tmp_path):
+    from tools.desk_rounds import round_list
+
+    rejected = "sk-" + "example0" * 3
+    write_round(tmp_path, "first-valid-task", rejected, "second-valid-task")
+    rows, warnings, _ = round_list("ExampleRepo", tmp_path)
+    assert [row["code"] for row in rows] == ["first-valid-task", "second-valid-task"]
+    assert len(warnings) == 1
+    assert rejected not in repr((rows, warnings))
+
+
+def test_credential_shapes_are_still_rejected():
+    from tools.desk_rounds import clean
+
+    fake = "sk-" + "example0" * 3
+    for text in (fake, "value " + fake, "value=" + fake, "key_" + fake, "金鑰" + fake, "(" + fake + ")"):
+        assert clean(text) == "", text

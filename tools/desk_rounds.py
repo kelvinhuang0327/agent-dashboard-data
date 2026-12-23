@@ -40,7 +40,7 @@ STATUS = {
 }
 SECRETS = re.compile(
     r"(?:https?://|file:|~/|/Users/|/private/|/tmp/|[a-z]:\\|local_[0-9a-f]{6}|[\w.+-]+@[\w.-]+|"
-    r"(?:password|token|account|api.?key|secret|金鑰|帳號)\s*[:=]|gh[pousr]_|sk-[\w-]{12}|Bearer\s+|"
+    r"(?:password|token|account|api.?key|secret|金鑰|帳號)\s*[:=]|gh[pousr]_|(?<![A-Za-z0-9])sk-[\w-]{12}|Bearer\s+|"
     r"[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})", re.I)
 ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError, RecursionError)
 
@@ -407,7 +407,12 @@ def prompts(repo, file, text, ref, warnings):
             if len(calls) != 1:
                 warnings.add("部分連結為補充稿或無唯一代號，未另計任務")
                 continue
-            code = check_id(calls.pop())
+            try:
+                code = check_id(calls.pop())
+            except ValueError:
+                # Never echo the rejected text: it may be a credential.
+                warnings.add("部分任務代號不合規則，已略過該筆")
+                continue
             old = versions.setdefault(code, {})
             withdrawn = bool(re.match(r"^[（( ]*(?:已)?(?:撤回|作廢|停用)", body)) or "~~[" + label + "]" in line
             record = item(repo, code, prompt_title(line, label, code), dict(ref, line=n),

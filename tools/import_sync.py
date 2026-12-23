@@ -10,11 +10,12 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 if __package__:
-    from . import generate
+    from . import desk_snapshot, generate
     from .validate import load_data, validate
 else:
-    import generate
-    from validate import load_data, validate
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from tools import desk_snapshot, generate
+    from tools.validate import load_data, validate
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DASHBOARD = ROOT / "data/dashboard.json"
@@ -269,6 +270,12 @@ def write_candidate(root, candidate):
             destination = root / rel
             generate.safe(destination)
             outputs[destination] = content.encode("utf-8")
+        # The shared snapshot embeds the decisions, so it is published or rolled back with them.
+        for name, content in desk_snapshot.shared_files(desk_snapshot.package(stage)).items():
+            destination = root / "views/shared" / name
+            if destination.parent.is_symlink():
+                raise ValueError("unexpected output path")
+            outputs[generate.safe(destination)] = content.encode("utf-8")
         dashboard_path = root / "data/dashboard.json"
         if dashboard_path not in outputs:
             raise ValueError("generator did not produce data/dashboard.json")
