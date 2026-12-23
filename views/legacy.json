@@ -1,10 +1,10 @@
 {
  "view": "legacy",
  "read_only": true,
- "data_sha256": "7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0",
+ "data_sha256": "5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e",
  "schema_revision": "2.2",
- "updated_at": "2026-12-22T20:38:55+08:00",
- "stale_at": "2026-12-22T21:38:55+08:00",
+ "updated_at": "2026-12-23T13:34:42+08:00",
+ "stale_at": "2026-12-23T14:34:42+08:00",
  "must_recheck_live": [
   "open PR list",
   "checks",
@@ -14,13 +14,13 @@
  "key_namespace": "current_decision_id_not_historical_key",
  "decisions_updated_at": null,
  "decision_counts": {
-  "decided": 22,
-  "pending": 15,
+  "decided": 23,
+  "pending": 11,
   "pending_acceptance": 0,
-  "blocked": 1,
-  "superseded": 8,
+  "blocked": 0,
+  "superseded": 12,
   "total": 46,
-  "owner_action_required": 14
+  "owner_action_required": 11
  },
  "pending_decisions": [
   {
@@ -44,50 +44,6 @@
    "key": "mac-readonly-precheck",
    "item": "Mac 唯讀預檢是否執行（chain/排名/v2 預覽、空間與備份檢查，不寫入）？",
    "title": "Mac 唯讀預檢是否執行（chain/排名/v2 預覽、空間與備份檢查，不寫入）？"
-  },
-  {
-   "id": "mac-chain-execute",
-   "question": "MSA：是否執行 85 組正式串接？",
-   "recommendation": "defer",
-   "priority": "high",
-   "owner_action_required": true,
-   "status": "pending",
-   "repo": "MathStatisticalAnalysis",
-   "options": [
-    {
-     "id": "write",
-     "label": "僅執行已核對的串接"
-    },
-    {
-     "id": "defer",
-     "label": "暫緩"
-    }
-   ],
-   "key": "mac-chain-execute",
-   "item": "MSA：是否執行 85 組正式串接？",
-   "title": "MSA：是否執行 85 組正式串接？"
-  },
-  {
-   "id": "mac-ranking-recalc",
-   "question": "MSA：是否對已核對的串接結果重算正式排名？",
-   "recommendation": "defer",
-   "priority": "high",
-   "owner_action_required": true,
-   "status": "pending",
-   "repo": "MathStatisticalAnalysis",
-   "options": [
-    {
-     "id": "write",
-     "label": "僅重算指定排名"
-    },
-    {
-     "id": "defer",
-     "label": "暫緩"
-    }
-   ],
-   "key": "mac-ranking-recalc",
-   "item": "MSA：是否對已核對的串接結果重算正式排名？",
-   "title": "MSA：是否對已核對的串接結果重算正式排名？"
   },
   {
    "id": "mac-lotto-v2-write",
@@ -274,28 +230,6 @@
    "title": "InnovativeNovels C4：iOS/Android 簽章發行如何驗收？"
   },
   {
-   "id": "biglotto-replay-push",
-   "question": "大樂透配對回放工具本機完成，429 冷卻後推送合併？",
-   "recommendation": "push",
-   "priority": "medium",
-   "owner_action_required": false,
-   "status": "blocked",
-   "repo": "MathStatisticalAnalysis",
-   "options": [
-    {
-     "id": "push",
-     "label": "推送全綠合併"
-    },
-    {
-     "id": "hold",
-     "label": "暫緩"
-    }
-   ],
-   "key": "biglotto-replay-push",
-   "item": "大樂透配對回放工具本機完成，429 冷卻後推送合併？",
-   "title": "大樂透配對回放工具本機完成，429 冷卻後推送合併？"
-  },
-  {
    "id": "ci-patch-branch-protection",
    "question": "SPS/IN CI patch 是否在確認 branch protection 後套用？",
    "recommendation": "apply",
@@ -342,54 +276,6 @@
    "key": "workflow-patches",
    "item": "workflow patch 手動套用或補 GitHub App Workflows 權限？",
    "title": "workflow patch 手動套用或補 GitHub App Workflows 權限？"
-  },
-  {
-   "id": "in-journeys-in-ci",
-   "question": "InnovativeNovels A4：Journeys 是否納入 CI？",
-   "recommendation": "measure-then-decide",
-   "priority": "medium",
-   "owner_action_required": true,
-   "status": "pending",
-   "repo": "InnovativeNovels",
-   "options": [
-    {
-     "id": "measure-then-decide",
-     "label": "先量測再裁定"
-    },
-    {
-     "id": "exclude-ci",
-     "label": "不納入 CI"
-    },
-    {
-     "id": "nightly",
-     "label": "僅 nightly"
-    }
-   ],
-   "key": "in-journeys-in-ci",
-   "item": "InnovativeNovels A4：Journeys 是否納入 CI？",
-   "title": "InnovativeNovels A4：Journeys 是否納入 CI？"
-  },
-  {
-   "id": "in-workers2-stability",
-   "question": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？",
-   "recommendation": "keep-if-clean",
-   "priority": "low",
-   "owner_action_required": false,
-   "status": "pending",
-   "repo": "InnovativeNovels",
-   "options": [
-    {
-     "id": "keep-if-clean",
-     "label": "滿5無flake結案"
-    },
-    {
-     "id": "rollback",
-     "label": "退回 workers:1"
-    }
-   ],
-   "key": "in-workers2-stability",
-   "item": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？",
-   "title": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？"
   }
  ],
  "decided_decisions": [
@@ -602,6 +488,22 @@
    "item": "MoneyMarket .ai context 文件本機路徑如何處置？"
   },
   {
+   "id": "in-workers2-stability",
+   "question": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？",
+   "repo": "InnovativeNovels",
+   "status": "decided",
+   "result": "keep-if-clean",
+   "decided_at": "2026-12-23T13:34:42+08:00",
+   "decided_by": "owner (Kelvin)",
+   "recorded_by": "Claude",
+   "model": "Claude Sonnet 5.6",
+   "decider_model": "unknown",
+   "recorder_model": "Claude Sonnet 5.6",
+   "key": "in-workers2-stability",
+   "title": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？",
+   "item": "IN e2e workers:2 驗證 2/5 無 flake，滿 5 後結案或退回？"
+  },
+  {
    "id": "fp-non-loopback-tls",
    "question": "FamilyPlatform F5：網路暴露與 TLS 範圍為何？",
    "repo": "FamilyPlatform",
@@ -750,11 +652,15 @@
   "msa-844-845-merge",
   "msa-842-843-update",
   "msa-draft-acceptance",
+  "biglotto-replay-push",
   "msa-769-close",
   "mac-batch",
   "mac-v2-write",
   "mac-p2-copy",
-  "mac-keychain-acceptance"
+  "mac-keychain-acceptance",
+  "mac-chain-execute",
+  "mac-ranking-recalc",
+  "in-journeys-in-ci"
  ],
  "progress": {
   "metrics": [

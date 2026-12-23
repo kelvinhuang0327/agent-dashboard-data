@@ -1,8 +1,8 @@
 # workflow-patches
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -33,8 +33,12 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: head, base, required&#95;checks, review, mergeable, behind
-- `next_step`: owner 處理權限或手動套用
+- `next_step`: B 類，待 Owner 裁定：建議 defer，不替 App 增加 Workflows 權限；之後的 workflow 變更照常開 PR。若仍有某個雲端代理的 patch 沒套上，請指出是哪一個。
 
 ## Evidence
 
 - GitHub App lacks Workflows permission
+- 2026-12-23 查證（B 類）：本卡建立後，workflow 檔變更仍可經 PR 合併，例如看板的 #5、#7 與 MathStatisticalAnalysis 的 #960。八個快照 repo 與看板目前沒有開啟中的 workflow PR。
+- 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/agent-dashboard-data/pull/5 https://github.com/kelvinhuang0327/agent-dashboard-data/pull/7 https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/960
+- 2026-12-23 底冊歷史與 2026-12-17 交接紀錄沒有記載是哪些 patch。GitHub App 的 Workflows 權限本身未查（需帳號設定頁）。
+- 2026-12-23 卡片早期版本： https://github.com/kelvinhuang0327/agent-dashboard-data/blob/b87b26f8c450a7b695c9fa5e34e540a6ac357420/data/dashboard.json

@@ -1,8 +1,8 @@
 # mac-fp-keychain
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -34,7 +34,7 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: capacity, lease, source&#95;fingerprint, destination
-- `next_step`: 只使用隔離測試金鑰及合成資料建立、檢查、還原並比對。不得存取真實備份或公開金鑰。
+- `next_step`: B 類，待 Owner 裁定：建議 drill，程式前置已具備。只使用隔離測試金鑰及合成資料建立、檢查、還原並比對，不得存取真實備份。
 
 ## Evidence
 
@@ -42,3 +42,6 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - Source note: (mac-keychain-acceptance)
 - docs/migration-v2.2.md
 - Implementation attribution: docs/migration-v2.2.md (not an owner ruling)
+- 2026-12-23 查證（B 類）：雙層加密備份已由 #42 併入（2026-12-17），PR 註明真實 Keychain 仍待 Mac 實測。
+- 2026-12-23 合併 PR 與決策文件： https://github.com/kelvinhuang0327/FamilyPlatform/pull/42 https://github.com/kelvinhuang0327/FamilyPlatform/blob/435675d0126230a94f568c25a36fa887c7f2ed7d/docs/adr/0021-encrypted-backup-dual-key-custody.md
+- 2026-12-23 本機唯讀搜尋：查無合成資料 Keychain 復原演練的執行紀錄。既有的 key-rotation 演練手冊用金鑰檔，不是 Keychain。本次未操作 Keychain。

@@ -1,8 +1,8 @@
 # mac-healthy-keychain
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -34,7 +34,7 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: capacity, lease, source&#95;fingerprint, destination
-- `next_step`: 只使用隔離測試金鑰及合成資料建立、檢查、還原並比對。不得存取真實備份或公開金鑰。
+- `next_step`: B 類，待 Owner 裁定：建議 drill，照 repo 手冊以合成資料及隔離測試金鑰執行，不得存取真實備份。
 
 ## Evidence
 
@@ -42,3 +42,8 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - Source note: (mac-keychain-acceptance)
 - docs/migration-v2.2.md
 - Implementation attribution: docs/migration-v2.2.md (not an owner ruling)
+- 2026-12-23 查證（B 類）：雙層加密備份已由 #90 併入（2026-12-17）。
+- 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/Healthy/pull/90
+- 2026-12-23 repo 手冊：已列合成資料還原演練步驟，並註明真實 macOS Keychain 路徑需在 Owner 的 Mac 首次實測。
+- 2026-12-23 手冊： https://github.com/kelvinhuang0327/Healthy/blob/d36bfd322b3702e2a834d148bcb30f22422b52c7/docs/backup-restore-runbook.md
+- 2026-12-23 本機唯讀搜尋：查無該演練的執行紀錄。本次未操作 Keychain。

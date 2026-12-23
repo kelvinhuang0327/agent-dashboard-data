@@ -1,8 +1,8 @@
 # fp-canonical-surface
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -33,9 +33,13 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: target, scope
-- `next_step`: 維持現況；決定前只做設計與 synthetic 演練。
+- `next_step`: B 類，待 Owner 裁定：建議 single-canonical，以 /inventory-shopping 為準（加密備份、稽核與 CSRF 都做在這個面）；同時決定 location、expiresOn 要保留欄位或接受捨棄。裁定前不改真實資料。
 
 ## Evidence
 
 - migration-v2.2.json: fp-canonical-surface
 - owner direction: keep unresolved
+- 2026-12-23 查證（B 類）：選項「暫緩並先做遷移演練」中的演練已由 #38 完成（雙向 synthetic，第二次執行零新增）。
+- 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/FamilyPlatform/pull/38
+- 2026-12-23 repo 手冊仍寫明 F1 未裁定；household 兩頁併入 inventory-shopping 會掉 location、expiresOn，需一併決定。
+- 2026-12-23 手冊： https://github.com/kelvinhuang0327/FamilyPlatform/blob/435675d0126230a94f568c25a36fa887c7f2ed7d/docs/runbooks/canonical-inventory-migration.md

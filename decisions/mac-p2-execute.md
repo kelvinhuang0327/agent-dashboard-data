@@ -1,8 +1,8 @@
 # mac-p2-execute
 
-v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期（含）
+v2.2 · 2026-12-23T13:34:42+08:00 · 自 **2026-12-23T14:34:42+08:00** 起過期（含）
 
-`data/dashboard.json` SHA-256: `7385777357d07300c69dc454a49733cb53c2db0b226e74642e893ab941ea80d0`
+`data/dashboard.json` SHA-256: `5a6aa95d71fb7ad42cebe66378938b86933ca49ef9e5c78792e331949bcfc13e`
 
 唯讀快照。建議、認領及歷史結果皆不構成本次執行授權。
 
@@ -34,7 +34,7 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - `review_after`: —
 - `must_recheck_live`: True
 - `live_checks`: capacity, lease, source&#95;fingerprint, destination
-- `next_step`: 驗證唯讀複本、指紋與執行環境後另核准回放。不回寫原庫，不延伸至其他批次。
+- `next_step`: B 類，待 Owner 裁定：建議 defer 並以本機回放流程取代 P2 路線；不回寫原庫，不延伸到其他批次。
 
 ## Evidence
 
@@ -42,3 +42,7 @@ v2.2 · 2026-12-22T20:38:55+08:00 · 自 **2026-12-22T21:38:55+08:00** 起過期
 - Source note: (mac-p2-copy)
 - docs/migration-v2.2.md
 - Implementation attribution: docs/migration-v2.2.md (not an owner ruling)
+- 2026-12-23 查證（B 類）：查無已核定的 P2 唯讀複本，也查無在該複本上執行 Batch1 的紀錄。
+- 2026-12-23 GitHub：#761 規劃大樂透挑選期回放批次，#824 只登記 Batch2/3 排除項，#854 加入大樂透配對回放工具。
+- 2026-12-23 合併 PR： https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/761 https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/824 https://github.com/kelvinhuang0327/MathStatisticalAnalysis/pull/854
+- 2026-12-23 本機唯讀紀錄（不公開原檔）：大樂透挑選期的版型與非版型回放已在 Mac 產生，12-16 與 12-18 併入正式庫。查無名為 P2 Batch1 的清單、複本或回放收據，不能認定本卡已完成。
