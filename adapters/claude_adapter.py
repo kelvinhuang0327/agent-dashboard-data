@@ -67,7 +67,7 @@ FIELD_RE = re.compile(
     + r")(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*(.*)$")
 ITEM_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$|^\s{2,}(\S.*?)\s*$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
-TASK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,79}$")
+TASK_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,79}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
 IDENTITY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$")
 MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
@@ -286,7 +286,7 @@ def to_event(text, published_at, public_repos=DEFAULT_PUBLIC_REPOS):
     redactor = Redactor(public_repos)
 
     task_id = header.get("task_id")
-    require(task_id and TASK_ID_RE.match(task_id), "task_id is required (lowercase id)")
+    require(task_id and TASK_ID_RE.match(task_id), "task_id is required (2-80 letters, digits, . _ -)")
     require(header.get("attempt") and header["attempt"].isdigit() and int(header["attempt"]) >= 1,
             "attempt is required (integer >= 1)")
     repo = header.get("repo")

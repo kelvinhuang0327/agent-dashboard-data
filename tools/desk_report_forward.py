@@ -169,7 +169,7 @@ def _refused_field(request: dict[str, Any], reason: str) -> str:
         if fields.get(name, "").lower() in EMPTY:
             return f"{label}: an explicit value is required"
     if request["slot"].startswith("claude") and not TASK_ID_RE.match(fields["task_id"]):
-        return "task_id: Claude slots need a lowercase task id"
+        return "task_id: Claude slots need 2-80 letters, digits, '.', '_' or '-'"
     for name in ("summary", "blocker", "next_step", "not_run"):
         value = fields.get(name) or []
         for text in [value] if isinstance(value, str) else value:

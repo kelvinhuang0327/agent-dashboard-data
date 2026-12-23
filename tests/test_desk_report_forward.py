@@ -236,9 +236,18 @@ def test_refusal_names_the_field_without_report_content(tmp_path: Path, changes:
     assert exports(tmp_path, "codex") == []
 
 
-def test_uppercase_task_id_is_named_for_claude_slots(tmp_path: Path) -> None:
-    code, reason = send(tmp_path, "claude1", standard("claude1", task_id="D22A"))
-    assert (code, reason) == (2, "task_id: Claude slots need a lowercase task id")
+def test_uppercase_task_id_keeps_its_case_in_all_four_slots(tmp_path: Path) -> None:
+    root = tmp_path.resolve()
+    for slot in SLOTS:
+        assert send(root, slot, standard(slot, task_id=f"D22A-{slot.upper()}")) == (0, None), slot
+    _, rows = board(root)
+    assert set(rows) == {f"D22A-{slot.upper()}" for slot in SLOTS}
+
+
+@pytest.mark.parametrize("task_id", ["D22A:retry", "A"])
+def test_task_id_outside_the_claude_rule_is_still_named(tmp_path: Path, task_id: str) -> None:
+    code, reason = send(tmp_path, "claude1", standard("claude1", task_id=task_id))
+    assert (code, reason) == (2, "task_id: Claude slots need 2-80 letters, digits, '.', '_' or '-'")
     assert exports(tmp_path, "claude1") == []
 
 

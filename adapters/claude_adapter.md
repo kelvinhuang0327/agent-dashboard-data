@@ -12,7 +12,7 @@
 ---
 format: claude-task-report/v1
 kind: status              # 或 verification
-task_id: dash5-claude-adapter   # 跨 agent 交接不變；小寫
+task_id: dash5-claude-adapter   # 跨 agent 交接不變；大小寫照原樣保留
 attempt: 1
 repo: owner/name
 actor: claude-code        # 可留空

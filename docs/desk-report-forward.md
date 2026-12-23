@@ -25,6 +25,6 @@ The shared standard format can be sent as written:
 - A local path or secret refuses the whole report, including in lines that are not sent.
 - A refusal names the field on stderr without repeating report content.
 
-Two converter rules still apply: Claude slots need a lowercase `task_id`, and the Codex slot refuses `SUMMARY`, `BLOCKER`, `NEXT_STEP`, or `NOT_RUN` text containing `/`, `@`, `<`, `>`, or a backtick next to other public-text rules.
+Two converter rules still apply: Claude slots need a `task_id` of 2-80 letters, digits, `.`, `_`, or `-` (case is kept as written), and the Codex slot refuses `SUMMARY`, `BLOCKER`, `NEXT_STEP`, or `NOT_RUN` text containing `/`, `@`, `<`, `>`, or a backtick next to other public-text rules.
 
 Claude Stop hook settings can point to `python /absolute/path/tools/desk_report_forward.py --hook` for one-run `claude --settings` use. Codex can write its last message with `codex exec -o <file>`, then invoke file mode. Keep the slot and private export directory specific to the intended consumer.
