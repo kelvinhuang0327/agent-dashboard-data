@@ -23,7 +23,7 @@ let packet, data, panel=null, tab="home", filter="pending", scope="reports", que
 let taskState="work", taskKind="task";
 let commonTasks=true;
 // Outlives redraws so that an automatic update keeps the view; openTasks() resets it.
-const freshTaskLayout=()=>({options:{},grouped:false,collapsed:new Set()});
+const freshTaskLayout=()=>({options:{},grouped:false,collapsed:new Set(),currentOnly:false});
 let taskLayout=freshTaskLayout();
 let focusTimer=null, taskRepo="", taskQuery="", taskSelection=null, taskSelectionHint="";
 const taskFeed=()=>data.task_feed;
@@ -62,8 +62,8 @@ function taskLabel(r,now){
   return state==="last"?"最後已知 · 原為"+priorLabel(r,now):taskNames[state]||"未知";
 }
 const taskScope=r=>r.members?.length>1?r.repo+"（"+r.members.join("、")+"）":r.repo;
-function openTasks(state="",kind="",repo="",row=null){
-  commonTasks=true;taskState=state;taskKind=kind;taskRepo=repo;taskQuery="";taskLayout=freshTaskLayout();
+function openTasks(state="",kind="",repo="",row=null,currentOnly=false){
+  commonTasks=true;taskState=state;taskKind=kind;taskRepo=repo;taskQuery="";taskLayout=freshTaskLayout();taskLayout.currentOnly=currentOnly;
   const target=row?uniqueTask(row):null;
   taskSelection=target?taskKey(target):null;
   taskSelectionHint=row&&!target?"返回任務前重新核對失敗：Repo、代號與 attempt 不是唯一組合，未選取任務。":"";
@@ -119,8 +119,10 @@ function homeView(){
   };
   const cats=[["running","進行中"],["blocked","阻塞"],["reported","已回報待驗"]];
   const stats=div("stats");
+  // Status buttons and headings count current rows only, so they open the same.
+  const openCurrent=state=>openTasks(state,"task","",null,true);
   if(feed)for(const [key,label] of cats){
-    const b=button(label,()=>openTasks(key,"task"));b.append(node("b",list(key).length));stats.append(b);
+    const b=button(label,()=>openCurrent(key));b.append(node("b",list(key).length));stats.append(b);
   }
   const decisionLabel=(packet.private?.rulings?panel.reviewCurrent?.():fresh())?"待裁定":"待裁定（最後已知）";
   const b=button(decisionLabel,()=>navigate("decisions"));b.append(node("b",pending.length));stats.append(b);
@@ -141,7 +143,7 @@ function homeView(){
     const rowsHere=list(key);
     box.append(div("box pad stack",node("h2",label+" · "+rowsHere.length+" 筆"),
       ...(rowsHere.length?rowsHere.slice(0,8).map(entry):[small("目前沒有可核對的回報，可能有尚未回報的工作。")]),
-      ...(rowsHere.length>8?[button("查看全部"+label,()=>openTasks(key,"task"))]:[])));
+      ...(rowsHere.length>8?[button("查看全部"+label,()=>openCurrent(key))]:[])));
   }
   if(feed)box.append(div("box pad stack",node("h2","需要核對 · "+attention.length+" 筆"),
     ...(focus?[small("待本人處理 "+focus.counts.owner_action_required+" · 狀態或驗收待查 "+focus.counts.needs_verification+
@@ -214,7 +216,8 @@ function unifiedTasks(){
     const now=Date.now(), focus=window.DeskFocus.partition(rows,now);
     const categories=new Map(focus.all.map(item=>[item.row,item]));
     const urgent=select.value==="work";
-    const subset=window.DeskFocus.listRows(focus,{state:urgent?"":select.value,kind:kind.value,repo:repo.value,query:q.value})
+    const subset=window.DeskFocus.listRows(focus,{state:urgent?"":select.value,kind:kind.value,repo:repo.value,query:q.value,
+      mode:taskLayout.currentOnly?"current":"all"})
       .filter(r=>!urgent||window.DeskList.isPriority(categories.get(r)));
     const matches=window.DeskList.select(subset,categories,options,now);
     headings.replaceChildren();
@@ -238,6 +241,7 @@ function unifiedTasks(){
     $("counts").replaceChildren(small("清單 "+matches.length+" / "+rows.length+" 筆 · "+kinds.join(" · ")),
       small("目前篩選 · 已驗收 "+rate(tally.accepted)+" · 有效阻塞 "+rate(tally.blocked)+
         " · 分母含歷史任務 "+tally.archived+" 筆，排除撤回 "+tally.withdrawn+" 筆及計畫與摘要 "+tally.excluded+" 筆"),
+      ...(taskLayout.currentOnly?[small("只列目前紀錄，不含歷史；改選任務狀態即包含歷史。")]:[]),
       ...(options.from && options.to && options.from>options.to?[small("起日不可晚於迄日。")]:[]),
       sourceSummary(feed),
       ...(taskSelectionHint?[small(taskSelectionHint)]:[]),repos,div("row",refresh,small(panel?"依原始回報判斷時效":"重載只讀取已提供的快照，不延長時效。")),
@@ -336,7 +340,7 @@ function unifiedTasks(){
     }
     if(!matches.length)listBox.append(small("沒有符合條件的任務。"));
   }
-  select.onchange=()=>{taskState=select.value;show()};repo.onchange=()=>{taskRepo=repo.value;show()};
+  select.onchange=()=>{taskState=select.value;taskLayout.currentOnly=false;show()};repo.onchange=()=>{taskRepo=repo.value;show()};
   kind.onchange=()=>{taskKind=kind.value;show()};
   q.oninput=()=>{taskQuery=q.value;show()};show();
   if(window.DeskFocus){
@@ -377,7 +381,7 @@ function navigate(next, id=null){
     const target=candidates.length===1?uniqueTask(candidates[0]):null;
     if(target){
       commonTasks=true;taskState="";taskKind="";taskRepo="";taskQuery="";
-      taskSelection=taskKey(target);taskSelectionHint="";
+      taskSelection=taskKey(target);taskSelectionHint="";taskLayout=freshTaskLayout();
     }else{
       commonTasks=true;taskSelection=null;
       taskSelectionHint=candidates.length?"返回任務前重新核對失敗：Repo、代號與 attempt 不是唯一組合，未選取任務。":"找不到唯一且完整的任務識別，未選取任務。";
