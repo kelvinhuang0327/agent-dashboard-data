@@ -135,6 +135,8 @@ panel.repoList=()=>{
   if(r.next||(!r.acceptance&&r.plan))detail.append(node("p","下一步　"+(r.next||r.plan)));
   else if(r.state==="blocked")detail.append(small("未提供解鎖條件。"));
   if(r.note)detail.append(small((r.acceptance?"原回報　":"")+r.note));
+  if(r._run_guard_private&&r.timeline?.length)detail.append(more("較早收尾紀錄 · "+r.timeline.length+" 筆",
+    ...r.timeline.map(e=>div("subbox",small(date(e.observed)),small(e.state)))));
   if(r.previous)detail.append(more("較早嘗試 · "+r.previous.length+" 筆",...r.previous.map(p=>
     div("stack",node("strong",p.code+"　"+handoffLabels[handoffState(p,now)]),small(p.blocker||p.title),...p.refs.map(handoffRef)))));
   if(r.not_run?.length)detail.append(small((r.acceptance?"驗收範圍　":"未執行　")+r.not_run.join("、")));

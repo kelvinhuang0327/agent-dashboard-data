@@ -62,6 +62,8 @@ def prepare(source, destination, expected):
         raise ValueError("原來源無法讀取")
     from .desk_roster_overlay import apply_if_present
     feed = apply_if_present(feed, source)
+    from .desk_run_guards import apply_if_present as apply_run_guards
+    feed = apply_run_guards(feed, source)
     raw_rows = feed.get("rows")
     if not isinstance(raw_rows, list) or any(not isinstance(row, dict) for row in raw_rows):
         raise ValueError("任務列格式不符")

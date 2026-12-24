@@ -416,6 +416,8 @@ def transaction(folder=None, root=ROOT, when=None, loader=package):
                     validate_preview(folder, feed)
                 except (OSError, ValueError, TypeError, KeyError):
                     raise Rejected("預覽來源缺失或已變更，保留上次有效快照；請重新核對來源。") from None
+                from .desk_run_guards import apply_if_present as apply_run_guards
+                feed = apply_run_guards(feed, folder, now=now)
                 desk.private_feed = feed
                 share = folder / "local-task-sharing.json"
                 if share.exists():
