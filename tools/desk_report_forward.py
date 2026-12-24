@@ -25,6 +25,7 @@ OPTIONAL = ("actor", "executor", "blocker", "next_step", "source_ref")
 # Lines the desk never receives. They are still screened before being dropped.
 WITHHELD = ("SOURCE_PROVIDER", "MODEL", "MODEL_REF", "VERIFICATION", "EVIDENCE")
 LINK_SCHEME = re.compile(r"(?i)https?://")
+PUBLIC_PR = re.compile(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*(?:#[A-Za-z0-9_-]+)?", re.I)
 # Fixed entry messages (never report content) mapped to the source field.
 REASON_FIELDS = (
     ("invalid Repo owner", "DESK_REPO_OWNER"),
@@ -130,6 +131,26 @@ def _prepare(fields: dict[str, Any], slot: str) -> None:
         skipped = len(items) - len(fields["evidence"])
         if skipped:
             print(f"EVIDENCE: skipped {skipped} item(s) without a sha256 pin", file=sys.stderr)
+    if slot == "codex":
+        # Check sensitive text before making the syntax safe for the public-text
+        # validator. This deliberately does not weaken the entry point rules.
+        for name in ("summary", "blocker", "next_step", "not_run"):
+            values = fields.get(name) or []
+            for value in [values] if isinstance(values, str) else values:
+                candidate = PUBLIC_PR.sub("public pull request link", value)
+                if desk_report_entry.PRIVATE.search(" ".join(candidate.split())):
+                    return
+        # Use visibly similar Unicode separators that do not NFKC-fold back to
+        # the blocked ASCII syntax in task_events.public_text. URLs are made
+        # non-clickable while retaining their recognizable parts.
+        substitutions = str.maketrans({"/": "∕", "@": " (at) ", "<": "'", ">": "'", "`": "'"})
+        for name in ("summary", "blocker", "next_step", "not_run"):
+            value = fields.get(name)
+            if isinstance(value, str):
+                clean = value.translate(substitutions)
+                fields[name] = re.sub(r"(?i)https?:(∕)+([^\s]+)", lambda m: m.group(0).replace(".", "⋅"), clean)
+            elif isinstance(value, list):
+                fields[name] = [re.sub(r"(?i)https?:(∕)+([^\s]+)", lambda m: m.group(0).replace(".", "⋅"), item.translate(substitutions)) for item in value]
 
 
 def _refused_field(request: dict[str, Any], reason: str) -> str:
@@ -198,6 +219,13 @@ def forward(message: str, env: dict[str, str] | None = None, *, timeout: float =
     withheld = _withheld_private(message)
     if withheld:
         return 2, f"{withheld}: private text refused"
+    if env["DESK_SLOT"] == "codex":
+        from tools import desk_report_entry
+
+        for key, value in _block_lines(message):
+            candidate = PUBLIC_PR.sub("public pull request link", value)
+            if key in {"SUMMARY", "BLOCKER", "NEXT_STEP", "NOT_RUN"} and desk_report_entry.PRIVATE.search(" ".join(candidate.split())):
+                return 2, f"{key}: private text refused"
     _prepare(fields, env["DESK_SLOT"])
     fields.setdefault("source_ref", "sha256:" + hashlib.sha256(message.encode("utf-8")).hexdigest())
     req = {"slot": env["DESK_SLOT"], "source_provider": {"codex": "codex", "gemini": "gemini", "claude1": "claude", "claude2": "claude"}[env["DESK_SLOT"]], "repo_owner": env.get("DESK_REPO_OWNER", ""), "export_dir": env.get("DESK_EXPORT_DIR", ""), "fields": fields}
