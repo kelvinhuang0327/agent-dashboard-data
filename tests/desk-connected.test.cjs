@@ -247,3 +247,17 @@ test("a returned local review appears in its own category and is not sent again"
   assert.equal(button("立即派送並接收回覆"),undefined);
   assert.deepEqual(calls,[{op:"read"}]);
 });
+
+test('explicit source refresh reports success and a safe filename on failure',()=>{
+  const {window,ids,mock}=privateDesk();
+  window.DeskPrivate.read();
+  window.deliver(mock);
+  assert.match(ids.message.textContent,/已重新讀取/);
+  window.DeskPrivate.read();
+  window.deliver({error:'invalid /private/path/task-reports.jsonl'});
+  assert.match(ids.message.textContent,/task-reports\.jsonl/);
+  assert.doesNotMatch(ids.message.textContent,/private\/path/);
+  window.DeskPrivate.read();
+  const next=JSON.parse(JSON.stringify(mock)); next.private.handoffs={warnings:['本機任務回報檔無法核對，未採用。']};
+  window.deliver(next); assert.match(ids.message.textContent,/task-reports\.jsonl/);
+});

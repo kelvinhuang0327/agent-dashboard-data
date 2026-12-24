@@ -1,6 +1,17 @@
 // Inserted only by the local Mac host. Shared snapshots have no bridge.
 const send = (op, params={}) => window.webkit.messageHandlers.desk.postMessage({op,...params});
-window.DeskPrivate = Object.freeze({read:()=>send("read")});
+let explicitReadPending=false;
+window.DeskPrivate = Object.freeze({read:()=>{explicitReadPending=true;$("message").textContent="正在重新讀取本機來源。";send("read")}});
+const sourceFileNames=["task-reports.jsonl","dashboard.json","progress-evidence.json","task-links.json"];
+function readFeedback(next){
+  const warnings=next.private?.handoffs?.warnings||[];
+  const text=[next.error||"",...warnings].join(" ");
+  const files=sourceFileNames.filter(name=>text.includes(name));
+  if(text.includes("本機任務回報檔無法核對")&&!files.includes("task-reports.jsonl"))files.push("task-reports.jsonl");
+  const failed=Boolean(next.error||warnings.length);
+  return failed?"重新讀取本機來源失敗或部分來源異常"+(files.length?"："+files.join("、"):"。"):
+    "已重新讀取本機來源。";
+}
 const providers=["claude1","claude2","codex","gemini"];
 const reviewers=[...providers,"dot","muse"];
 const managerNames={...names,claude1:"Claude1",claude2:"Claude2",claude:"Claude（舊版）",gemini:"Gemini／Antigravity",dot:"Dot · SK"};
@@ -513,8 +524,10 @@ panel={
   }
 };
 window.deliver=next=>{
+  const readMessage=explicitReadPending?readFeedback(next):null;
+  if(explicitReadPending)explicitReadPending=false;
   if(next.error){
-    $("message").textContent=next.error;
+    $("message").textContent=readMessage||next.error;
     if(tab==="decisions"&&packet)list();
     if(tab==="settings"&&packet)draw();
     return;
@@ -539,6 +552,7 @@ window.deliver=next=>{
     $("message").textContent=next.saved==="pair"?"已更新本機配對，未傳訊。":"已解除本機配對。";
     present(next);return;
   }
+  if(readMessage)$("message").textContent=readMessage;
   if(packet&&packet.sha256===next.sha256&&packet.private.etag===next.private.etag&&
       packet.private.trial_viewer===next.private.trial_viewer&&packet.axTrusted===next.axTrusted){
     // An update to a local task file must not reset an open review or manager form.
@@ -564,7 +578,7 @@ window.deliver=next=>{
   if(packet&&packet.private.trial_viewer!==next.private.trial_viewer){
     tab="decisions";selected=null;filter="pending";query="";
   }
-  $("message").textContent="";
+  $("message").textContent=readMessage||"";
   present(next);
   if(!codexObservedAtOpen && data.codex_conversations){
     codexObservedAtOpen=true;
