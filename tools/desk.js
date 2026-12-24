@@ -70,7 +70,12 @@ function openTasks(state="",kind="",repo="",row=null,currentOnly=false){
   navigate("tasks");
 }
 function taskLine(r,now) {
+  const item=window.DeskFocus?.partition([r],now).all[0];
+  const tags=item?.reason_tags||[];
+  const association=window.DashDecisionLinkModel?.associationState(r,data.decisions,data.task_decisions||[]);
+  if(association && association.state!=="missing")tags.push(association.state==="linked"?"關聯裁定":"裁定關聯待核對");
   return div("stack",div("spread",pill(taskLabel(r,now)),small(kindNames[r.kind||"task"])),
+    ...(tags.length?[div("row",...tags.map(t=>pill(t)))]:[]),
     node("strong",r.title),small(taskScope(r)+" · "+r.code+" · attempt "+taskAttemptValue(r)+
     " · 平台 "+(names[r.provider]||r.provider||"未知")+
     " · 執行者 "+(r.executor||"未知")+" · 回報者 "+(r.actor||"未知")+" · 模型 "+(r.model||"未知")+
@@ -82,11 +87,19 @@ function sourceSummary(feed){
   if(info?.baseline)details.push(small("相較 "+info.before+" 筆基準 · 新增 "+info.added+
     " · 移除 "+info.removed+" · 原任務狀態變更 "+info.changed));
   else details.push(small("比較基準與差異：未知（快照未提供比較基準）。"));
-  for(const l of info?.ledgers||[]){
+  if(info?.baseline)details.push(small("狀態變更分項：未知（快照未提供前後狀態配對）。"));
+  const ledgerInfo=info?.ledgers||[];
+  for(const l of ledgerInfo){
     const rate=n=>l.denominator?n+"/"+l.denominator+" ("+(100*n/l.denominator).toFixed(1)+"%)":"無分母";
     details.push(small(l.id+"　"+(l.complete?"完成 "+rate(l.states.done||0)+" · 阻塞 "+rate(l.states.blocked||0)+
       " · 排除 "+l.excluded+" · 各狀態 "+Object.entries(l.states).map(([k,n])=>k+" "+n+
       (l.delta?"（變化 "+l.delta[k]+"）":"")).join("、"):"缺逐項底冊，無法核算完成及阻塞比例。")));
+  }
+  for(const l of data.ledgers||[])if(!ledgerInfo.some(item=>item.id===l.id)){
+    if(l.status==="reconciled" && Array.isArray(l.members)){
+      const members=l.members.filter(m=>!["skipped","superseded"].includes(m.state));
+      details.push(small(l.id+"　分母 "+members.length+" · 完成 "+members.filter(m=>m.state==="done").length));
+    }else details.push(small(l.id+"　缺逐項底冊，無法核算分母。"));
   }
   const intake=Object.entries(feed.intake||{}).map(([k,raw])=>{
     const v=raw&&typeof raw==="object"?raw:{};
@@ -230,9 +243,9 @@ function unifiedTasks(){
     }
     const tally=window.DeskList.metrics(matches,categories);
     const rate=(n,total=tally.count)=>total?n+" / "+total+"（"+(100*n/total).toFixed(2)+"%）":"無分母";
-    const repos=more("各 Repo 全部任務進度",small("依主 Repo 各計一次，排除撤回、計畫與摘要。"),
+    const repos=more("各 Repo 全部任務進度",small("依主 Repo 各計一次，排除撤回、計畫、摘要與 PR。"),
       ...window.DeskList.byRepo(rows,categories).map(([name,m])=>small(
-        name+"　已驗收 "+rate(m.accepted,m.count)+" · 阻塞 "+rate(m.blocked,m.count))));
+        name+"　目前已驗收 "+rate(m.accepted,m.count)+" · 歷史已驗收 "+rate(m.historical_accepted,m.count)+" · 阻塞 "+rate(m.blocked,m.count))));
     const refresh=button(panel?"重新讀取本機來源":"重載唯讀頁",()=>{
       if(panel)window.DeskPrivate.read();
       else window.location.reload();
@@ -240,7 +253,7 @@ function unifiedTasks(){
     const kinds=Object.entries(kindNames).map(([key,label])=>label+" "+matches.filter(r=>(r.kind||"task")===key).length);
     $("counts").replaceChildren(small("清單 "+matches.length+" / "+rows.length+" 筆 · "+kinds.join(" · ")),
       small("目前篩選 · 已驗收 "+rate(tally.accepted)+" · 有效阻塞 "+rate(tally.blocked)+
-        " · 分母含歷史任務 "+tally.archived+" 筆，排除撤回 "+tally.withdrawn+" 筆及計畫與摘要 "+tally.excluded+" 筆"),
+        " · 分母含歷史任務 "+tally.archived+" 筆，排除撤回 "+tally.withdrawn+" 筆及非任務列 "+tally.excluded+" 筆"),
       ...(taskLayout.currentOnly?[small("只列目前紀錄，不含歷史；改選任務狀態即包含歷史。")]:[]),
       ...(options.from && options.to && options.from>options.to?[small("起日不可晚於迄日。")]:[]),
       sourceSummary(feed),

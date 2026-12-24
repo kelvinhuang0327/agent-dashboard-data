@@ -42,7 +42,7 @@
     });
   }
   function metrics(rows, classified) {
-    const totals = {count:0, accepted:0, blocked:0, withdrawn:0, excluded:0, archived:0,
+    const totals = {count:0, accepted:0, historical_accepted:0, blocked:0, withdrawn:0, excluded:0, archived:0,
       by_current_state:{}, by_historical_state:{}};
     for (const r of rows) {
       if ((r.kind || "task") !== "task") { totals.excluded++; continue; }
@@ -54,7 +54,9 @@
       const historical = item.original_state || item.raw_state || state;
       totals.by_current_state[state] = (totals.by_current_state[state] || 0) + 1;
       totals.by_historical_state[historical] = (totals.by_historical_state[historical] || 0) + 1;
-      if (state === "accepted" || state === "blocked") totals[state]++;
+      if (historical === "accepted" && (r.archived || state === "last")) totals.historical_accepted++;
+      if (state === "accepted" && !r.archived) totals.accepted++;
+      if (state === "blocked") totals.blocked++;
     }
     return totals;
   }
@@ -83,7 +85,7 @@
   }
   function isPriority(item) {
     return Boolean(item && (item.owner_action_required || item.needs_attention ||
-      ["running", "reported", "failed", "unverified", "refuted", "blocked", "incomplete", "conflict"].includes(item.state)));
+      ["running", "reported", "failed", "unverified", "refuted", "blocked", "incomplete", "conflict", "not_run"].includes(item.state)));
   }
   function byRepo(rows, classified) {
     const groups = new Map();

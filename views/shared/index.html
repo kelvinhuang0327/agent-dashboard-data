@@ -251,10 +251,16 @@ footer{padding:0 0 28px}.smallgap{margin:16px 0}.hidden,[hidden]{display:none!im
   const HISTORICAL_STATES = new Set(["accepted", "withdrawn"]);
   const REVIEW_STATES = new Set([
     "reported", "blocked", "incomplete", "failed", "unverified",
-    "refuted", "conflict", "unknown", "last",
+    "refuted", "conflict", "unknown", "last", "not_run",
   ]);
   const LABELS = Object.freeze({
     unknown: "狀態未知",
+    not_run: "未執行",
+    blocked: "任務阻塞",
+    incomplete: "阻塞缺件",
+    failed: "回報失敗",
+    refuted: "驗收未通過",
+    unverified: "驗收證據不足",
     offline: "來源離線",
     expired: "回報已逾期",
     time_anomaly: "時間異常",
@@ -336,6 +342,8 @@ footer{padding:0 0 28px}.smallgap{margin:16px 0}.hidden,[hidden]{display:none!im
     const ownerAction = explicitOwnerAction(row);
     const originalReasons = Array.isArray(source.reasons) ? source.reasons : [];
     const reasons = originalReasons.filter(code => code !== "owner_action_required" || ownerAction);
+    const originalState = source.original_state || source.raw_state || source.state;
+    if (["not_run", "blocked", "incomplete", "failed", "refuted", "unverified"].includes(originalState)) reasons.push(originalState);
     if (ownerAction && !reasons.includes("owner_action_required")) reasons.push("owner_action_required");
 
     const reasonFlags = { ...(source.reason_flags || {}), owner_action_required: ownerAction };
@@ -343,7 +351,7 @@ footer{padding:0 0 28px}.smallgap{margin:16px 0}.hidden,[hidden]{display:none!im
       ...source,
       reason_flags: reasonFlags,
       reasons,
-      reason_tags: reasonTags(reasons),
+      reason_tags: [...new Set(reasonTags(reasons))],
       gaps: gapsOf(source),
       owner_action_required: ownerAction,
       needs_verification: false,
@@ -614,7 +622,7 @@ footer{padding:0 0 28px}.smallgap{margin:16px 0}.hidden,[hidden]{display:none!im
     });
   }
   function metrics(rows, classified) {
-    const totals = {count:0, accepted:0, blocked:0, withdrawn:0, excluded:0, archived:0,
+    const totals = {count:0, accepted:0, historical_accepted:0, blocked:0, withdrawn:0, excluded:0, archived:0,
       by_current_state:{}, by_historical_state:{}};
     for (const r of rows) {
       if ((r.kind || "task") !== "task") { totals.excluded++; continue; }
@@ -626,7 +634,9 @@ footer{padding:0 0 28px}.smallgap{margin:16px 0}.hidden,[hidden]{display:none!im
       const historical = item.original_state || item.raw_state || state;
       totals.by_current_state[state] = (totals.by_current_state[state] || 0) + 1;
       totals.by_historical_state[historical] = (totals.by_historical_state[historical] || 0) + 1;
-      if (state === "accepted" || state === "blocked") totals[state]++;
+      if (historical === "accepted" && (r.archived || state === "last")) totals.historical_accepted++;
+      if (state === "accepted" && !r.archived) totals.accepted++;
+      if (state === "blocked") totals.blocked++;
     }
     return totals;
   }
@@ -655,7 +665,7 @@ footer{padding:0 0 28px}.smallgap{margin:16px 0}.hidden,[hidden]{display:none!im
   }
   function isPriority(item) {
     return Boolean(item && (item.owner_action_required || item.needs_attention ||
-      ["running", "reported", "failed", "unverified", "refuted", "blocked", "incomplete", "conflict"].includes(item.state)));
+      ["running", "reported", "failed", "unverified", "refuted", "blocked", "incomplete", "conflict", "not_run"].includes(item.state)));
   }
   function byRepo(rows, classified) {
     const groups = new Map();
@@ -943,7 +953,12 @@ function openTasks(state="",kind="",repo="",row=null,currentOnly=false){
   navigate("tasks");
 }
 function taskLine(r,now) {
+  const item=window.DeskFocus?.partition([r],now).all[0];
+  const tags=item?.reason_tags||[];
+  const association=window.DashDecisionLinkModel?.associationState(r,data.decisions,data.task_decisions||[]);
+  if(association && association.state!=="missing")tags.push(association.state==="linked"?"關聯裁定":"裁定關聯待核對");
   return div("stack",div("spread",pill(taskLabel(r,now)),small(kindNames[r.kind||"task"])),
+    ...(tags.length?[div("row",...tags.map(t=>pill(t)))]:[]),
     node("strong",r.title),small(taskScope(r)+" · "+r.code+" · attempt "+taskAttemptValue(r)+
     " · 平台 "+(names[r.provider]||r.provider||"未知")+
     " · 執行者 "+(r.executor||"未知")+" · 回報者 "+(r.actor||"未知")+" · 模型 "+(r.model||"未知")+
@@ -955,11 +970,19 @@ function sourceSummary(feed){
   if(info?.baseline)details.push(small("相較 "+info.before+" 筆基準 · 新增 "+info.added+
     " · 移除 "+info.removed+" · 原任務狀態變更 "+info.changed));
   else details.push(small("比較基準與差異：未知（快照未提供比較基準）。"));
-  for(const l of info?.ledgers||[]){
+  if(info?.baseline)details.push(small("狀態變更分項：未知（快照未提供前後狀態配對）。"));
+  const ledgerInfo=info?.ledgers||[];
+  for(const l of ledgerInfo){
     const rate=n=>l.denominator?n+"/"+l.denominator+" ("+(100*n/l.denominator).toFixed(1)+"%)":"無分母";
     details.push(small(l.id+"　"+(l.complete?"完成 "+rate(l.states.done||0)+" · 阻塞 "+rate(l.states.blocked||0)+
       " · 排除 "+l.excluded+" · 各狀態 "+Object.entries(l.states).map(([k,n])=>k+" "+n+
       (l.delta?"（變化 "+l.delta[k]+"）":"")).join("、"):"缺逐項底冊，無法核算完成及阻塞比例。")));
+  }
+  for(const l of data.ledgers||[])if(!ledgerInfo.some(item=>item.id===l.id)){
+    if(l.status==="reconciled" && Array.isArray(l.members)){
+      const members=l.members.filter(m=>!["skipped","superseded"].includes(m.state));
+      details.push(small(l.id+"　分母 "+members.length+" · 完成 "+members.filter(m=>m.state==="done").length));
+    }else details.push(small(l.id+"　缺逐項底冊，無法核算分母。"));
   }
   const intake=Object.entries(feed.intake||{}).map(([k,raw])=>{
     const v=raw&&typeof raw==="object"?raw:{};
@@ -1103,9 +1126,9 @@ function unifiedTasks(){
     }
     const tally=window.DeskList.metrics(matches,categories);
     const rate=(n,total=tally.count)=>total?n+" / "+total+"（"+(100*n/total).toFixed(2)+"%）":"無分母";
-    const repos=more("各 Repo 全部任務進度",small("依主 Repo 各計一次，排除撤回、計畫與摘要。"),
+    const repos=more("各 Repo 全部任務進度",small("依主 Repo 各計一次，排除撤回、計畫、摘要與 PR。"),
       ...window.DeskList.byRepo(rows,categories).map(([name,m])=>small(
-        name+"　已驗收 "+rate(m.accepted,m.count)+" · 阻塞 "+rate(m.blocked,m.count))));
+        name+"　目前已驗收 "+rate(m.accepted,m.count)+" · 歷史已驗收 "+rate(m.historical_accepted,m.count)+" · 阻塞 "+rate(m.blocked,m.count))));
     const refresh=button(panel?"重新讀取本機來源":"重載唯讀頁",()=>{
       if(panel)window.DeskPrivate.read();
       else window.location.reload();
@@ -1113,7 +1136,7 @@ function unifiedTasks(){
     const kinds=Object.entries(kindNames).map(([key,label])=>label+" "+matches.filter(r=>(r.kind||"task")===key).length);
     $("counts").replaceChildren(small("清單 "+matches.length+" / "+rows.length+" 筆 · "+kinds.join(" · ")),
       small("目前篩選 · 已驗收 "+rate(tally.accepted)+" · 有效阻塞 "+rate(tally.blocked)+
-        " · 分母含歷史任務 "+tally.archived+" 筆，排除撤回 "+tally.withdrawn+" 筆及計畫與摘要 "+tally.excluded+" 筆"),
+        " · 分母含歷史任務 "+tally.archived+" 筆，排除撤回 "+tally.withdrawn+" 筆及非任務列 "+tally.excluded+" 筆"),
       ...(taskLayout.currentOnly?[small("只列目前紀錄，不含歷史；改選任務狀態即包含歷史。")]:[]),
       ...(options.from && options.to && options.from>options.to?[small("起日不可晚於迄日。")]:[]),
       sourceSummary(feed),

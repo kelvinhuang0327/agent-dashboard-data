@@ -49,6 +49,7 @@ function desk(rows) {
   const bar = () => all($("filters"));
   return {
     present,
+    linkModel: model => { context.DashDecisionLinkModel = model; },
     go: tab => context.navigate(tab),
     openFromDecision: (code, repo) => {
       reports = {[code]: [{repo}]};
@@ -168,4 +169,34 @@ test("opening a task from a decision is not hidden by earlier filters", () => {
   change(ui.control("回報起日"), "2027-01-01");
   ui.openFromDecision("A1", "a");
   assert.deepEqual(ui.codes(), ["A1"]);
+});
+
+test("review rows display every reason and default priority includes not run", () => {
+  const rows = [
+    row("expired", {until:"2026-12-21T00:00:00Z", state:"running"}),
+    row("offline", {offline:true, state:"running"}),
+    row("gap", {state:"running", metadata_gaps:[{field:"來源", reason:"缺件"}]}),
+    row("acceptance", {state:"unverified"}),
+    row("notrun", {state:"not_run"}),
+    row("multi", {state:"not_run", offline:true, until:"2026-12-21T00:00:00Z",
+      metadata_gaps:[{field:"來源", reason:"缺件"}]}),
+  ];
+  const ui=desk(rows); ui.go("tasks");
+  assert.ok(ui.codes().includes("notrun"));
+  change(ui.control("任務狀態"),"attention");
+  assert.equal(ui.codes().length,rows.length);
+  const multi=ui.list().find(el=>el.dataset.taskKey?.includes("multi"));
+  const labels=all(multi).map(el=>el.textContent);
+  for(const label of ["未執行","來源離線","回報已逾期","缺少來源或驗收證據"]) assert.ok(labels.includes(label),label);
+});
+
+
+test("a task row displays status, freshness, missing evidence and decision together", () => {
+  const ui=desk([row("linked", {state:"blocked", offline:true, attempt:1,
+    metadata_gaps:[{field:"來源",reason:"缺件"}]})]);
+  ui.linkModel({associationState:()=>({state:"linked"})});
+  ui.go("tasks");
+  const labels=all(ui.list()[0]).map(el=>el.textContent);
+  for(const label of ["最後已知 · 原為阻塞","來源離線","缺少來源或驗收證據","關聯裁定"])
+    assert.ok(labels.includes(label),label);
 });
