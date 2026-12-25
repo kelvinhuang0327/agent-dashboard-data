@@ -269,7 +269,7 @@ function unifiedTasks(){
       ...(taskSelectionHint?[small(taskSelectionHint)]:[]),repos,div("row",refresh,small(panel?"依原始回報判斷時效":"重載只讀取已提供的快照，不延長時效。")),
       ...(taskFeed().warnings||[]).map(small),
       ...(select.value||repo.value||kind.value||q.value||group.checked||Object.values(options).some(Boolean)?[button("清除篩選",()=>openTasks())]:[]),
-      ...(panel?[button("查看本機清冊與詳細來源",()=>{commonTasks=false;draw()})]:[]));
+      ...(panel?[button("查看本機清冊與詳細來源",()=>{commonTasks=false;draw()}),...(panel.pageShortcuts?.()||[])]:[]));
     listBox.replaceChildren();detail.replaceChildren(small("選擇一筆任務查看詳情。"));
     const buckets=new Map();
     for(const r of matches){
@@ -476,9 +476,7 @@ function draw(){
     const group=div("row smallgap");
     if(taskFeed())group.append(button("返回共用任務清單",()=>{commonTasks=true;draw()}));
     if(packet.private?.handoffs){
-      group.append(button("依 Repo　"+packet.private.handoffs.rows.length+" 筆",()=>{
-        scope="repos";query="";selected=null;draw();
-      },scope==="repos"?"main":""));
+      group.append(...panel.pageTabs());
     }
     for(const key of Object.keys(ledgers)){
       const m=data.ledgers.find(v=>v.id===key);
