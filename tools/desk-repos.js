@@ -1,7 +1,22 @@
 // Loaded only by the native host. Local files never enter the shareable snapshot.
-let repoName="",repoState="",repoGroup="";
+let repoName="",repoState="",repoGroup="",repoPage="all",repoDay="";
+// Every row is on exactly one of the last three pages; "all" is their sum.
+const repoPages={all:"全部",task:"任務",finish:"完成紀錄",pr:"PR"};
+const pageOf=r=>r.kind==="pr"?"pr":r._run_guard_private?"finish":"task";
+const inPage=(r,page)=>page==="all"||pageOf(r)===page;
+const finishDay=r=>r.observed?date(r.observed).slice(0,10):"none";
+const inDay=r=>repoPage!=="finish"||!repoDay||finishDay(r)===repoDay;
+const pageRows=page=>packet.private.handoffs.rows.filter(r=>inPage(r,page));
+function openPage(page){
+  repoPage=page;repoName="";repoState="";repoGroup="";repoDay="";query="";selected=null;scope="repos";commonTasks=false;draw();
+}
+const pageButton=page=>button(repoPages[page]+"　"+pageRows(page).length+" 筆",()=>openPage(page),
+  scope==="repos"&&!commonTasks&&repoPage===page?"main":"");
+const usedPages=()=>Object.keys(repoPages).filter(page=>page==="all"||pageRows(page).length);
+panel.pageTabs=()=>usedPages().map(pageButton);
+panel.pageShortcuts=()=>packet.private?.handoffs?usedPages().filter(page=>["finish","pr"].includes(page)).map(pageButton):[];
 panel.openRepo=name=>{
-  repoName=name;repoState="";repoGroup="";
+  repoName=name;repoState="";repoGroup="";repoPage="all";repoDay="";
   if(taskFeed()?.repos.includes(name))openTasks("","",name);
   else {commonTasks=false;navigate("tasks")}
 };
@@ -39,10 +54,11 @@ function projectNotes(repo,box){
 }
 const inRepoGroup=(r,key)=>!key||(key==="judged"?Boolean(r.acceptance):r.group===key);
 panel.repoFilters=bar=>{
-  const feed=packet.private.handoffs;
-  const count=name=>feed.rows.filter(r=>inProject(r,name)&&inRepoGroup(r,repoGroup)).length;
-  if(!feed.repos.includes(repoName))repoName="";
-  const project=select([["","所有 Repo"],...feed.repos.map(name=>[name,name+"　"+count(name)+" 筆"])],"選擇 Repo");
+  const feed=packet.private.handoffs, page=pageRows(repoPage);
+  const count=name=>page.filter(r=>inProject(r,name)&&inRepoGroup(r,repoGroup)).length;
+  const repos=feed.repos.filter(name=>repoPage==="all"||page.some(r=>inProject(r,name)));
+  if(!repos.includes(repoName))repoName="";
+  const project=select([["","所有 Repo"],...repos.map(name=>[name,name+"　"+count(name)+" 筆"])],"選擇 Repo");
   project.value=repoName;project.style.maxWidth="100%";
   const state=select([["","所有狀態"],...Object.entries(handoffLabels)],"交接狀態");
   state.value=repoState;
@@ -52,15 +68,25 @@ panel.repoFilters=bar=>{
   q.oninput=()=>{query=q.value;selected=null;list()};
   const stats=div("spread");stats.id="repo-stats";
   const groups=[["","全部清單"],["judged","獨立驗收"],["review","登記核對結果"],["plan","跨專案編號清單"]].filter(([key])=>
-    !key||feed.rows.some(r=>inRepoGroup(r,key)));
+    !key||page.some(r=>inRepoGroup(r,key)));
   if(!groups.some(([key])=>key===repoGroup))repoGroup="";
   if(groups.length>1){
-    const group=select(groups.map(([key,title])=>[key,key?title+" · "+feed.rows.filter(r=>inRepoGroup(r,key)).length:title]),"核對範圍");
+    const group=select(groups.map(([key,title])=>[key,key?title+" · "+page.filter(r=>inRepoGroup(r,key)).length:title]),"核對範圍");
     group.value=repoGroup;
     group.onchange=()=>{repoGroup=group.value;repoState="";query="";repoName="";selected=null;draw()};
     bar.append(group);
   }
-  bar.append(project,state,q);
+  if(repoPage==="finish"){
+    const days=new Map();
+    for(const r of page)days.set(finishDay(r),(days.get(finishDay(r))||0)+1);
+    if(!days.has(repoDay))repoDay="";
+    const day=select([["","所有收尾日期"],...[...days].sort(([a],[b])=>a==="none"?1:b==="none"?-1:b.localeCompare(a))
+      .map(([key,n])=>[key,(key==="none"?"尚無收尾":key)+" · "+n+" 筆"])],"收尾日期");
+    day.value=repoDay;
+    day.onchange=()=>{repoDay=day.value;selected=null;list()};
+    bar.append(day);
+  }
+  bar.append(...(repoPage==="finish"&&repos.length<2?[]:[project]),state,q);
   $("counts").append(stats);
   $("foot").textContent="清單與防重登記不代表已開工。檔案更新時間不延長回報時效。";
   if(feed.warnings.length)$("extra").append(more("來源提示 · "+feed.warnings.length+" 項",...feed.warnings.map(small)));
@@ -68,16 +94,16 @@ panel.repoFilters=bar=>{
 };
 panel.repoList=()=>{
   const feed=packet.private.handoffs, now=Date.now();
-  const group=feed.rows.filter(r=>inProject(r,repoName)&&inRepoGroup(r,repoGroup));
+  const group=pageRows(repoPage).filter(r=>inProject(r,repoName)&&inRepoGroup(r,repoGroup)&&inDay(r));
   const rows=group.filter(r=>(!repoState||handoffState(r,now)===repoState)&&
     [r.repo,r.code,r.title,r.blocker,r.plan,r.next,r.note,r.acceptance?.summary,r.acceptance?.revision,...(r.members||[]),...(r.changes||[]),...(r.previous||[]).map(p=>p.code)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const priority=Object.keys(handoffLabels);
   rows.sort((a,b)=>priority.indexOf(handoffState(a,now))-priority.indexOf(handoffState(b,now))||
-    a.repo.localeCompare(b.repo)||a.code.localeCompare(b.code,undefined,{numeric:true}));
+    (repoPage==="finish"?(Date.parse(b.observed)||0)-(Date.parse(a.observed)||0):0)||a.repo.localeCompare(b.repo)||a.code.localeCompare(b.code,undefined,{numeric:true}));
   const stats=$("repo-stats");
   if(!stats)return;
   const counts=priority.map(k=>[k,group.filter(r=>handoffState(r,now)===k).length]).filter(([,v])=>v);
-  stats.replaceChildren(node("strong",(repoName||"全部專案")+" · "+rows.length+" / "+group.length+" 筆"),
+  stats.replaceChildren(node("strong",(repoPage==="all"?"":repoPages[repoPage]+" · ")+(repoName||"全部專案")+" · "+rows.length+" / "+group.length+" 筆"),
     small(counts.map(([k,v])=>handoffLabels[k]+" "+v).join("　")));
   const box=$("list"), detail=$("detail"), prev=box.scrollTop;
   const expanded=new Set(Array.from(detail.querySelectorAll("details[open]"),d=>d.querySelector("summary").textContent.split(" · ")[0]));
@@ -114,11 +140,11 @@ panel.repoList=()=>{
     node(r.title.length>80?"p":"h2",r.title),node("code",r.code+(r.versions>1?" · "+r.versions+" 版稿件":"")));
   if(k==="last")detail.append(div("note",(r.offline?"來源離線":"已過期或時間無法核對")+" · 原為"+
     priorLabel(r)));
-  if(r.provider)detail.append(small(names[r.provider]+" · 嘗試 "+r.attempt));
+  if(names[r.provider]||r.attempt)detail.append(small((names[r.provider]||"未知平台")+" · 嘗試 "+taskAttemptValue(r)));
   if(r.members)detail.append(small(r.list_name+" · 第 "+r.plan_no+" 項 · "+r.members.join("、")+
     (r.members.length>1?" · 各 Repo 共用，全表只計一次":"")));
   if(r.metric)detail.append(div("subbox",node("strong",r.metric)));
-  if(r.observed)detail.append(small("來源觀測　"+date(r.observed)+(r.until?"　有效至 "+date(r.until):"")));
+  if(r.observed)detail.append(small((r._run_guard_private?"收尾時間　":"來源觀測　")+date(r.observed)+(r.until?"　有效至 "+date(r.until):"")));
   if(r.registered)detail.append(small("防重登記　"+date(r.registered)+(r.state==="registered"?" · 登記不代表已開工":"")));
   if(r.checked_at)detail.append(small("本機核對　"+date(r.checked_at)+" · 核對時間不延長回報時效"));
   if(r.changes){
