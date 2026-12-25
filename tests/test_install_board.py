@@ -143,6 +143,18 @@ class InstallBoardTests(unittest.TestCase):
         self.assertEqual(tree(self.source), before)
         self.assert_no_leftovers()
 
+    def test_report_hook_copy_follows_install_and_update(self):
+        launcher = self.origin / "tools" / board_tool.LAUNCHER
+        launcher.write_text("one")
+        self.commit("launcher")
+        self.install()
+        copy = self.board / board_tool.HOOK
+        self.assertEqual((copy.read_text(), copy.stat().st_mode & 0o777), ("one", 0o600))
+        launcher.write_text("two")
+        self.commit("newer launcher")
+        self.update()
+        self.assertEqual(copy.read_text(), "two")
+
     def test_install_refuses_unsafe_input_and_leaves_nothing_behind(self):
         cases = {"existing": lambda: self.board.mkdir(),
                  "broad": lambda: self.private("tasks.json", [ROW], mode=0o644),
