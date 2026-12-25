@@ -15,6 +15,8 @@ from tools.desk_github import OWNER, OID
 
 SOURCES_FILE = "pr-sources.json"
 OUTPUT_FILE = "pr-rows.json"
+# A repository with 1,100 pull requests already needs about 40 seconds on its own.
+FETCH_SECONDS = 300
 
 
 def _pull_row(name, value):
@@ -70,7 +72,7 @@ def _fetch_repo(name, run=subprocess.run, gh_binary=None):
         "updated_at: .updated_at, merged_at: .merged_at, head: {sha: .head.sha}}]"
     result = run([binary, "api", "--hostname", "github.com", "--paginate", "--method", "GET",
                   "--jq", projection, endpoint], env=env, stdin=subprocess.DEVNULL,
-                 capture_output=True, timeout=40, check=True)
+                 capture_output=True, timeout=FETCH_SECONDS, check=True)
     raw = result.stdout
     if isinstance(raw, bytes):
         if len(raw) > 8_000_000:

@@ -23,6 +23,20 @@ open "$HOME/Applications/任務與裁定.app"
 
 已有私人驗收索引時，建置可加 `--register REGISTER_PATH`。驗收結果只在私人任務清單顯示，會重新核對證據指紋及版本。請保留索引和原件，不要將這個應用程式或私人資料夾上傳。
 
+## 固定位置的唯讀看板
+
+`tools/install_board.py` 可把唯讀看板裝在固定的私人資料夾。每個版本使用自己的 checkout，新版先在資料複本上建置並實際開啟，讀到資料後才替換。任何一步失敗，原本的 App 和資料都不變。
+
+```sh
+python3 -B tools/install_board.py install --board BOARD --repo REPO --releases CHECKOUT_PARENT --source PRIVATE_FOLDER
+python3 -B tools/install_board.py update --board BOARD
+python3 -B tools/install_board.py add-private --board BOARD FILE
+```
+
+之後雙擊看板資料夾裡的「更新看板.command」就能更新。更新會重抓 PR 列，失敗時保留舊資料並顯示原因。只保留目前和前一個版本。
+
+## 操作說明
+
 1. **任務清單**可切換回報、階段任務及正式驗收關卡。只有清冊成員的 `state=not_started` 才表示待開工。僅有 pending 不能推斷已開工或未開工。底冊缺成員時只報原分母。明確填入成員的 `task_id` 可對應已匯入的回報，否則用清冊 ID 加冒號加成員 ID 區隔。每個 task_id 最多一個 decision_id，多個任務可共用一個裁定。公開配對檔為 `data/task-links.json`，每筆只含這兩欄。私人配對保存於本機。
 2. **裁定中心**僅對待裁定題目提供審核操作。一次選擇 Claude1、Claude2、Codex、Gemini／Antigravity、Dot／SK 或 Muse 主聊天室 其中一個位置。每個位置只綁定一個固定總管，所有 Repo 共用。第一輪之前可勾選「此題改為手動」，不勾選時預設自動。自動採用只記錄本機裁定，沒有同意執行、合併、驗收或寫入正式資料的效果。
 3. **Mac 新對話**會產生含問題、證據、版本與請求編號的指令。核對資料分享範圍後貼到指定平台的新對話，回到同一請求選取建議、填寫簡短理由，核對來源並帶回。這個入口依靠本人核對，沒有平台簽章。
