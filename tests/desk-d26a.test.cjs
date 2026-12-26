@@ -129,6 +129,9 @@ test("offline reason_flags rows appear in needs-to-check with a visible offline 
   assert.ok(attention, "needs-to-check section is present");
   assert.match(flat(attention), /OFFLINE/);
   assert.match(flat(attention), /來源離線/);
+  assert.doesNotThrow(() => vm.runInContext('tab="tasks"; draw()', ctx),
+    "the task list can render offline rows and their repo totals");
+  assert.match(flat(ids.list), /OFFLINE/);
 });
 
 test("source page uses private read times and displays rejection reasons", () => {

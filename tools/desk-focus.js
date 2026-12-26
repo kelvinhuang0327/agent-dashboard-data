@@ -116,6 +116,7 @@
     const reasonFlags = { ...(source.reason_flags || {}), owner_action_required: ownerAction };
     const item = {
       ...source,
+      row,
       reason_flags: reasonFlags,
       reasons,
       reason_tags: [...new Set(reasonTags(reasons))],
