@@ -37,6 +37,32 @@ class RepoFeeds(TestCase):
         self.events = {"sources": {p: {"offline": False, "ttl_seconds": 600} for p in PROVIDERS}, "tasks": {}}
         self.header = "| 代號 | 任務 | 狀態 | 原因 | 下一步 |\n|---|---|---|---|---|\n"
 
+    def test_report_error_log_shows_count_and_latest_time_only(self):
+        log = self.base / "report-errors.log"
+        log.write_text(
+            "2026-12-26T10:11:12+00:00 slot=codex field=SUMMARY: first-private-detail\n"
+            "2026-12-26T11:02:03+00:00 slot=gemini field=REPO: second-private-detail\n",
+            encoding="utf-8",
+        )
+        log.chmod(0o600)
+        feed = collect({"workspace": str(self.base), "repos": []}, self.events, private_dir=self.base)
+        warning = next(value for value in feed["warnings"] if value.startswith("自動回報失敗"))
+        self.assertIn("2 筆", warning)
+        self.assertIn("2026-12-26T11:02:03+00:00", warning)
+        self.assertNotIn("slot=", warning)
+        self.assertNotIn("private-detail", warning)
+
+    def test_auto_report_exports_outside_repo_list_are_counted(self):
+        exports = self.base / "codex-exports"
+        exports.mkdir(mode=0o700)
+        for number in (1, 2):
+            (exports / f"report-{number}.json").write_text(
+                json.dumps({"repo": "HiddenRepo"}), encoding="utf-8"
+            )
+        feed = collect({"workspace": str(self.base), "repos": ["Alpha"], "inbox": True,
+                        "auto_reports": True}, self.events, private_dir=self.base)
+        self.assertIn("2 筆回報未顯示：HiddenRepo 不在 repo 清單", feed["warnings"])
+
     def rows(self):
         return collect(self.cfg, self.events)["rows"]
 

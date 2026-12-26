@@ -102,6 +102,9 @@ Claude 和 Codex 使用配對工作階段紀錄的尾端，Antigravity 使用本
 }
 ```
 
+新增 Repo 時，工具會先用 GitHub CLI 核實擁有者，再同步更新任務與 PR 清單：
+`python3 -B tools/board_add_repo.py --board BOARD_DIRECTORY --repo ExampleProject`
+
 | 來源 | 讀取方式 |
 |---|---|
 | 各 Repo 的逐項清單 | 只取 `<Repo>/.task-data/_scratch/next-round-YYYYMMDD/README.md` 最新日期，日期也可用連字號。新版無法核對時提示缺件。支援 Markdown 表格的 `task_id`、`title`、`status`、`blocker`、`next_step`、`observed_at`、`stale_at`，也可對應「代號、任務、狀態、原因、下一步、回報時間、有效至」。時間須含時區。 |

@@ -69,8 +69,33 @@ class InboxBridgeTests(unittest.TestCase):
 
     def test_allowed_repositories_filter_events(self):
         with tempfile.TemporaryDirectory() as root:
-            append_once(Path(root).resolve() / "task-reports.jsonl", self.event())
-            self.assertEqual(inbox_events(Path(root).resolve(), {"OtherRepo"}), [])
+            folder = Path(root).resolve()
+            path = folder / "task-reports.jsonl"
+            append_once(path, self.event(task_id="hidden-1", repo="HiddenRepo"))
+            append_once(path, self.event(task_id="hidden-2", repo="HiddenRepo"))
+            append_once(path, self.event(task_id="visible-1", repo="ExampleRepo"))
+            warnings = []
+            events = inbox_events(folder, {"ExampleRepo"}, warnings=warnings)
+            self.assertEqual([event["task_id"] for event in events], ["visible-1"])
+            self.assertEqual(warnings, ["2 筆回報未顯示：HiddenRepo 不在 repo 清單"])
+            self.assertNotIn("HiddenRepo", str(events))
+
+    def test_skipped_repo_warning_reaches_private_dashboard_only(self):
+        from tools.desk_handoffs import collect
+        from tools.desk_snapshot import package
+
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root).resolve()
+            path = folder / "task-reports.jsonl"
+            append_once(path, self.event(task_id="visible-1", repo="ExampleRepo"))
+            append_once(path, self.event(task_id="hidden-1", repo="HiddenRepo"))
+            append_once(path, self.event(task_id="hidden-2", repo="HiddenRepo"))
+            reports = dict(package()["snapshot"]["reports"], tasks={})
+            feed = collect({"workspace": str(folder), "repos": ["ExampleRepo"], "inbox": True},
+                           reports, private_dir=folder)
+            self.assertEqual({row["repo"] for row in feed["rows"]}, {"ExampleRepo"})
+            self.assertIn("2 筆回報未顯示：HiddenRepo 不在 repo 清單", feed["warnings"])
+            self.assertNotIn("HiddenRepo", str(package()))
 
     def test_self_acceptance_never_becomes_accepted(self):
         with tempfile.TemporaryDirectory() as root:
