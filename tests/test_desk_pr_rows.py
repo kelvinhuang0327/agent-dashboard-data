@@ -1,24 +1,38 @@
 import json
-import subprocess
 import unittest
 
-from tools.desk_pr_rows import _fetch_repo, collect, load_repos, serialize
+from tools.desk_pr_rows import _pull_row, collect, load_repos, serialize
 
 
-def pull(number, state="OPEN", merged_at=None):
+def pull(number, state="OPEN", *, updated="2026-12-22T10:11:12Z", merged_at=None,
+         draft=False, mergeable="MERGEABLE", check_state=None):
+    rollup = None if check_state is None else {"state": check_state, "contexts": {"totalCount": 1}}
     return {
         "number": number,
         "title": f"Synthetic pull {number}",
-        "state": state.lower(),
-        "head": {"sha": f"{number:040x}"},
-        "updated_at": "2026-12-22T10:11:12Z",
-        "merged_at": merged_at,
+        "state": state,
+        "isDraft": draft,
+        "headRefOid": f"{number:040x}",
+        "updatedAt": updated,
+        "mergedAt": merged_at,
+        "mergeable": mergeable,
+        "statusCheckRollup": rollup,
     }
 
 
-def completed(stdout):
-    output = "\n".join(json.dumps(page) for page in stdout)
-    return subprocess.CompletedProcess([], 0, stdout=output, stderr="")
+def document(rows, repos=None):
+    repo_rows = rows
+    return {
+        "format": 1,
+        "source": "GitHub PR",
+        "repos": repos or [{"repo": "SyntheticOne", "status": "ok", "count": len(repo_rows),
+                            "read_at": "2026-12-25T10:00:00Z"}],
+        "rows": repo_rows,
+    }
+
+
+def row_for(name, value):
+    return _pull_row(name, value)
 
 
 class DeskPullRequestRowsTests(unittest.TestCase):
@@ -48,66 +62,131 @@ class DeskPullRequestRowsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_repos(folder)
 
-    def test_paginates_and_keeps_duplicate_pull_once(self):
-        commands = []
-        first = pull(3)
-        second = pull(4)
-
-        def fake_run(command, **_kwargs):
-            commands.append(command)
-            return completed([[first], [first, second]])
-
-        rows = _fetch_repo("SyntheticOne", fake_run, gh_binary="synthetic-gh")
-
-        self.assertEqual([row["code"] for row in rows], ["pr-3", "pr-4"])
-        self.assertIn("--paginate", commands[0])
-        self.assertIn("--jq", commands[0])
-        self.assertIn("state=all&per_page=100", commands[0][-1])
-
-    def test_single_repo_failure_does_not_hide_other_repo(self):
-        def fake_fetch(name):
-            if name == "SyntheticOne":
-                raise RuntimeError("synthetic read failure")
-            return [row_for("SyntheticTwo", pull(5))]
-
-        document = collect(("SyntheticOne", "SyntheticTwo"), fake_fetch)
-
-        self.assertEqual(document["repos"], [
-            {"repo": "SyntheticOne", "status": "failed", "count": None, "error": "read_failed"},
-            {"repo": "SyntheticTwo", "status": "ok", "count": 1},
+    def test_incremental_pages_only_the_repo_without_an_existing_overlap(self):
+        old_one = row_for("SyntheticOne", pull(1, check_state="SUCCESS"))
+        old_two = row_for("SyntheticTwo", pull(2, check_state="SUCCESS"))
+        previous = document([old_one, old_two], [
+            {"repo": "SyntheticOne", "status": "ok", "count": 1, "read_at": "2026-12-25T10:00:00Z"},
+            {"repo": "SyntheticTwo", "status": "ok", "count": 1, "read_at": "2026-12-25T10:00:00Z"},
         ])
-        self.assertEqual([row["code"] for row in document["rows"]], ["pr-5"])
+        calls = []
 
-    def test_closed_unmerged_is_unknown_and_not_in_acceptance_denominator(self):
-        rows = collect(("SyntheticOne",), lambda _: [row_for("SyntheticOne", pull(9, "CLOSED"))])["rows"]
+        def page_fetch(names, cursors, firsts, mode):
+            calls.append((tuple(names), dict(cursors), dict(firsts), mode))
+            if mode == "all" and cursors["SyntheticOne"] is None:
+                return {
+                    "SyntheticOne": {"rows": [pull(3)], "has_next": True, "cursor": "one-next"},
+                    "SyntheticTwo": {"rows": [pull(2)], "has_next": False, "cursor": None},
+                }
+            if mode == "all":
+                return {"SyntheticOne": {"rows": [pull(1)], "has_next": True, "cursor": "one-next-2"}}
+            return {name: {"rows": [], "has_next": False, "cursor": None} for name in names}
 
-        self.assertEqual(rows[0]["state"], "unknown")
-        self.assertEqual(rows[0]["kind"], "pr")
-        self.assertFalse(rows[0]["acceptance_eligible"])
-        self.assertIsNone(rows[0]["executor"])
-        self.assertIsNone(rows[0]["platform"])
-        self.assertIsNone(rows[0]["model"])
+        result = collect(("SyntheticOne", "SyntheticTwo"), previous, page_fetch_fn=page_fetch,
+                         now_fn=lambda: "2026-12-26T10:00:00Z")
 
-    def test_merged_is_reported_but_not_accepted(self):
-        merged = "2026-12-22T11:00:00Z"
-        rows = collect(("SyntheticOne",), lambda _: [row_for("SyntheticOne", pull(10, "CLOSED", merged))])["rows"]
+        self.assertEqual(calls[0][0], ("SyntheticOne", "SyntheticTwo"))
+        self.assertEqual(calls[1][0], ("SyntheticOne",))
+        self.assertEqual(calls[0][2], {"SyntheticOne": 25, "SyntheticTwo": 25})
+        self.assertEqual(calls[-1][3], "open")
+        self.assertEqual({row["code"] for row in result["rows"] if row["repo"] == "SyntheticOne"},
+                         {"pr-1", "pr-3"})
+        self.assertEqual([repo["read_at"] for repo in result["repos"]],
+                         ["2026-12-26T10:00:00Z"] * 2)
 
-        self.assertEqual(rows[0]["state"], "reported")
-        self.assertEqual(rows[0]["observed"], merged)
-        self.assertFalse(rows[0]["acceptance_eligible"])
+    def test_full_read_paginates_all_pull_requests(self):
+        calls = []
+
+        def page_fetch(names, cursors, firsts, mode):
+            calls.append((mode, cursors["SyntheticOne"], firsts["SyntheticOne"]))
+            if mode == "all" and cursors["SyntheticOne"] is None:
+                return {"SyntheticOne": {"rows": [pull(1)], "has_next": True, "cursor": "next"}}
+            if mode == "all":
+                return {"SyntheticOne": {"rows": [pull(2, "MERGED", merged_at="2026-12-23T00:00:00Z")],
+                                          "has_next": False, "cursor": None}}
+            return {"SyntheticOne": {"rows": [pull(1, check_state="SUCCESS")],
+                                      "has_next": False, "cursor": None}}
+
+        result = collect(("SyntheticOne",), full=True, page_fetch_fn=page_fetch,
+                         now_fn=lambda: "2026-12-26T10:00:00Z")
+
+        self.assertEqual(calls[:2], [("all", None, 100), ("all", "next", 100)])
+        merged = next(row for row in result["rows"] if row["code"] == "pr-2")
+        self.assertEqual((merged["pr_state"], merged["state"], merged["acceptance_eligible"]),
+                         ("merged", "unknown", False))
+
+    def test_open_to_merged_transition_replaces_the_old_row(self):
+        old = row_for("SyntheticOne", pull(4, check_state="SUCCESS"))
+        previous = document([old])
+
+        def page_fetch(names, cursors, firsts, mode):
+            if mode == "all":
+                return {"SyntheticOne": {"rows": [pull(4, "MERGED", merged_at="2026-12-26T09:00:00Z")],
+                                          "has_next": False, "cursor": None}}
+            return {"SyntheticOne": {"rows": [], "has_next": False, "cursor": None}}
+
+        result = collect(("SyntheticOne",), previous, page_fetch_fn=page_fetch,
+                         now_fn=lambda: "2026-12-26T10:00:00Z")
+        merged = result["rows"][0]
+        self.assertEqual((merged["pr_state"], merged["state"], merged["observed"]),
+                         ("merged", "unknown", "2026-12-26T09:00:00Z"))
+
+    def test_one_repo_failure_keeps_its_old_rows_and_success_time(self):
+        old_one = row_for("SyntheticOne", pull(1, check_state="SUCCESS"))
+        old_two = row_for("SyntheticTwo", pull(2, check_state="SUCCESS"))
+        previous = document([old_one, old_two], [
+            {"repo": "SyntheticOne", "status": "ok", "count": 1, "read_at": "2026-12-25T10:00:00Z"},
+            {"repo": "SyntheticTwo", "status": "ok", "count": 1, "read_at": "2026-12-25T11:00:00Z"},
+        ])
+
+        def page_fetch(names, cursors, firsts, mode):
+            if mode == "all":
+                return {
+                    "SyntheticOne": {"rows": [pull(1, updated="2026-12-26T09:00:00Z")],
+                                     "has_next": False, "cursor": None},
+                    "SyntheticTwo": None,
+                }
+            return {"SyntheticOne": {"rows": [], "has_next": False, "cursor": None}}
+
+        result = collect(("SyntheticOne", "SyntheticTwo"), previous, page_fetch_fn=page_fetch,
+                         now_fn=lambda: "2026-12-26T10:00:00Z")
+        failed = next(repo for repo in result["repos"] if repo["repo"] == "SyntheticTwo")
+        preserved = next(row for row in result["rows"] if row["repo"] == "SyntheticTwo")
+        self.assertEqual((failed["status"], failed["read_at"]), ("failed", "2026-12-25T11:00:00Z"))
+        self.assertEqual(preserved, old_two)
+
+    def test_live_check_change_is_seen_even_when_updated_at_is_unchanged(self):
+        old = row_for("SyntheticOne", pull(7, check_state="SUCCESS"))
+        previous = document([old])
+
+        def page_fetch(names, cursors, firsts, mode):
+            if mode == "all":
+                return {"SyntheticOne": {"rows": [pull(7, check_state="SUCCESS")],
+                                          "has_next": False, "cursor": None}}
+            return {"SyntheticOne": {"rows": [pull(7, check_state="FAILURE")],
+                                      "has_next": False, "cursor": None}}
+
+        result = collect(("SyntheticOne",), previous, page_fetch_fn=page_fetch,
+                         now_fn=lambda: "2026-12-26T10:00:00Z")
+        current = result["rows"][0]
+        self.assertEqual(current["updated_at"], old["updated_at"])
+        self.assertEqual((current["checks"], current["owner_action_required"]), ("fail", False))
+
+    def test_live_status_fields_and_action_rule(self):
+        ready = row_for("SyntheticOne", pull(8, check_state="SUCCESS"))
+        no_checks = row_for("SyntheticOne", pull(9, mergeable="MERGEABLE"))
+        draft = row_for("SyntheticOne", pull(10, draft=True, check_state="SUCCESS"))
+        conflict = row_for("SyntheticOne", pull(11, mergeable="CONFLICTING", check_state="SUCCESS"))
+        self.assertEqual((ready["pr_state"], ready["checks"], ready["mergeable"], ready["owner_action_required"]),
+                         ("open", "pass", "yes", True))
+        self.assertEqual((no_checks["checks"], no_checks["owner_action_required"]), ("none", True))
+        self.assertEqual((draft["pr_state"], draft["owner_action_required"]), ("draft", False))
+        self.assertEqual((conflict["mergeable"], conflict["owner_action_required"]), ("conflict", False))
 
     def test_serialization_is_byte_stable(self):
-        document = collect(("SyntheticOne",), lambda _: [row_for("SyntheticOne", pull(1))])
-
-        self.assertEqual(serialize(document), serialize(document))
-
-
-def row_for(name, value):
-    class OnePageRun:
-        def __call__(self, _command, **_kwargs):
-            return completed([[value]])
-
-    return _fetch_repo(name, OnePageRun(), gh_binary="synthetic-gh")[0]
+        value = row_for("SyntheticOne", pull(1, check_state="SUCCESS"))
+        value_doc = document([value])
+        self.assertEqual(serialize(value_doc), serialize(json.loads(serialize(value_doc))))
 
 
 if __name__ == "__main__":

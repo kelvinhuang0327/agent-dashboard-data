@@ -102,3 +102,34 @@ test("pages without rows are not offered", () => {
   assert.deepEqual(h.tabs.children.map(el => el.textContent), ["全部　2 筆", "任務　2 筆"]);
   assert.equal(h.ctx.panel.pageShortcuts().length, 0);
 });
+
+test("PR page labels and filters the live GitHub states", () => {
+  const at = new Date().toISOString();
+  const pulls = [
+    row("ready", {kind:"pr", pr_state:"open", checks:"pass", mergeable:"yes", repo_read_at:at}),
+    row("draft", {kind:"pr", pr_state:"draft", checks:"pass", mergeable:"yes", repo_read_at:at}),
+    row("conflict", {kind:"pr", pr_state:"open", checks:"pass", mergeable:"conflict", repo_read_at:at}),
+    row("failed", {kind:"pr", pr_state:"open", checks:"fail", mergeable:"yes", repo_read_at:at}),
+    row("pending", {kind:"pr", pr_state:"open", checks:"pending", mergeable:"yes", repo_read_at:at}),
+    row("merged", {kind:"pr", pr_state:"merged", checks:"none", mergeable:"unknown", state:"unknown", repo_read_at:at}),
+    row("closed", {kind:"pr", pr_state:"closed", checks:"none", mergeable:"unknown", state:"unknown", repo_read_at:at}),
+  ];
+  const h = host(pulls); h.press("PR");
+  const filter = h.pick("PR 狀態");
+  assert.deepEqual(Array.from(filter.options, ([, title]) => title), [
+    "所有狀態", "可合併", "草稿", "有衝突", "檢查失敗", "檢查中", "已合併", "已關閉",
+  ]);
+  assert.deepEqual(new Set(h.codes()), new Set(pulls.map(pull => pull.code)));
+  assert.match(text(h.elements.counts), /PR 資料時間/);
+  filter.value = "已合併"; filter.onchange();
+  assert.deepEqual(h.codes(), ["merged"]);
+  assert.match(text(h.elements.detail), /已合併/);
+});
+
+test("stale PR data reminds the user to update the board", () => {
+  const old = new Date(Date.now() - 7 * 60 * 60 * 1000).toISOString();
+  const h = host([row("stale", {kind:"pr", pr_state:"open", checks:"none", mergeable:"yes", repo_read_at:old})]);
+  h.press("PR");
+  assert.match(text(h.elements.counts), /超過 6 小時/);
+  assert.match(text(h.elements.counts), /雙擊「更新看板.command」/);
+});

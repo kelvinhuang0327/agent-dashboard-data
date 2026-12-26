@@ -27,3 +27,19 @@ test("private PR filter stays visible while task metrics ignore PR rows", () => 
   assert.deepEqual(root.DeskList.metrics(rows,classified),root.DeskList.metrics([task],taskIndex));
   assert.deepEqual(root.DeskList.byRepo(rows,classified),root.DeskList.byRepo([task],taskIndex));
 });
+
+test("merged PR rows stay out of reported counts and never become accepted", () => {
+  const root = {DeskFocus,DeskList};
+  install({root,focus:DeskFocus,list:DeskList,kinds:{},redraw:()=>{}});
+  const merged = {repo:"SyntheticRepo",code:"pr-5",title:"Merged",kind:"pr",state:"unknown",
+    pr_state:"merged",checks:"none",mergeable:"unknown",owner_action_required:false};
+  const ready = {repo:"SyntheticRepo",code:"pr-6",title:"Ready",kind:"pr",state:"reported",
+    pr_state:"open",checks:"pass",mergeable:"yes",owner_action_required:true};
+  const view = root.DeskFocus.partition([merged,ready],Date.now());
+  const reported = root.DeskFocus.listRows(view,{state:"reported"});
+
+  assert.deepEqual(reported.map(item=>item.code),["pr-6"]);
+  assert.equal(view.all.find(item=>item.row===merged).state,"unknown");
+  assert.notEqual(view.all.find(item=>item.row===merged).state,"accepted");
+  assert.deepEqual(view.categories.pr.map(item=>item.row.code).sort(),["pr-5","pr-6"]);
+});

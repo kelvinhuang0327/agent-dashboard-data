@@ -142,6 +142,34 @@ class RepoFeeds(TestCase):
         self.assertEqual([(row["repo"], row["code"], row["kind"]) for row in result["rows"]],
                          [("Alpha", "pr-9", "pr")])
 
+    def test_old_pr_format_still_loads_and_merged_rows_are_not_reported_or_accepted(self):
+        merged = self._pr_row(state="reported")
+        merged["merged_at"] = "2026-12-26T09:00:00Z"
+        self._pr_feed(merged)
+
+        row = private_sources(self.base, self.events)["rows"][0]
+
+        self.assertEqual((row["pr_state"], row["state"], row["acceptance_eligible"]),
+                         ("merged", "unknown", False))
+        self.assertFalse(row["owner_action_required"])
+
+    def test_new_pr_live_fields_and_repository_read_time_are_kept_private(self):
+        self._pr_config()
+        row = self._pr_row(state="reported")
+        row.update(pr_state="open", checks="none", mergeable="yes", owner_action_required=True)
+        file = self.base / "pr-rows.json"
+        put(file, {"format": 1, "source": "GitHub PR",
+                   "repos": [{"repo": "Alpha", "status": "ok", "count": 1,
+                              "read_at": "2026-12-26T09:00:00Z"}], "rows": [row]})
+        file.chmod(0o600)
+
+        result = private_sources(self.base, self.events)
+        loaded = result["rows"][0]
+
+        self.assertEqual((loaded["checks"], loaded["mergeable"], loaded["repo_read_at"]),
+                         ("none", "yes", "2026-12-26T09:00:00Z"))
+        self.assertTrue(loaded["owner_action_required"])
+
     def test_malformed_or_over_permissive_pr_file_is_skipped_with_warning(self):
         file = self._pr_feed(self._pr_row())
         file.write_text("not json")

@@ -555,6 +555,13 @@ def private_pr_rows(folder, repos):
                 or not isinstance(document.get("repos"), list)):
             raise ValueError("invalid PR rows document")
         allowed = set(repos)
+        repo_times = {}
+        for status in document["repos"]:
+            if not isinstance(status, dict) or status.get("repo") not in allowed:
+                continue
+            read_at = status.get("read_at")
+            if isinstance(read_at, str) and read_at:
+                repo_times[status["repo"]] = (read_at, status.get("status"))
         seen = set()
         rows = []
         for row in document["rows"]:
@@ -574,12 +581,32 @@ def private_pr_rows(folder, repos):
                     or row.get("executor") is not None or row.get("model") is not None
                     or row.get("acceptance_eligible") is not False):
                 raise ValueError("invalid PR row")
+            # Format 1 before the live-state fields remains readable. In that format
+            # merged PRs were reported, so derive a safe terminal state from merged_at.
+            pr_state = row.get("pr_state")
+            if pr_state is None:
+                pr_state = "merged" if row.get("merged_at") else (
+                    "open" if row["state"] == "reported" else "closed")
+            if pr_state not in ("open", "draft", "merged", "closed"):
+                raise ValueError("invalid PR state")
+            checks = row.get("checks", "unknown")
+            mergeable = row.get("mergeable", "unknown")
+            owner_action = row.get("owner_action_required", False)
+            if (checks not in ("pass", "fail", "pending", "none", "unknown")
+                    or mergeable not in ("yes", "conflict", "unknown") or type(owner_action) is not bool):
+                raise ValueError("invalid PR live state")
+            owner_action = (owner_action and pr_state == "open" and mergeable == "yes"
+                            and checks in ("pass", "none"))
             key = row["repo"], row["code"]
             if key in seen:
                 raise ValueError("duplicate PR row")
             seen.add(key)
-            rows.append(dict(row, refs=[{"file": "pr-rows.json", "source": "GitHub PR"}],
-                             metadata_gaps=[]))
+            rows.append(dict(row, state=("unknown" if pr_state in ("merged", "closed") else row["state"]),
+                             pr_state=pr_state, checks=checks, mergeable=mergeable,
+                             owner_action_required=owner_action,
+                             repo_read_at=repo_times.get(row["repo"], (None, None))[0],
+                             repo_read_status=repo_times.get(row["repo"], (None, None))[1],
+                             refs=[{"file": "pr-rows.json", "source": "GitHub PR"}], metadata_gaps=[]))
         return rows
     except ERRORS:
         raise ValueError("invalid private PR rows") from None
