@@ -268,6 +268,20 @@ def test_codex_converter_allows_relative_paths_in_public_text(tmp_path: Path, fi
     assert len(exports(tmp_path, "codex")) == 1
 
 
+@pytest.mark.parametrize("field", ["SUMMARY", "NOT_RUN"])
+def test_full_width_marks_do_not_lose_a_codex_report(tmp_path: Path, field: str) -> None:
+    text = "Mac／共用頁、甲＼乙、＠審查者、＜代號＞、｀指令｀、a\\b"
+    assert send(tmp_path, "codex", standard("codex", **{field: text})) == (0, None)
+    assert len(exports(tmp_path, "codex")) == 1
+
+
+@pytest.mark.parametrize("private", ["／Users／example／report.txt", "token＝not-a-real-value"])
+def test_full_width_private_text_is_still_refused(tmp_path: Path, private: str) -> None:
+    code, reason = send(tmp_path, "codex", standard("codex", SUMMARY=f"see {private}"))
+    assert code == 2 and reason and private not in reason
+    assert exports(tmp_path, "codex") == []
+
+
 @pytest.mark.parametrize("mode", ["--hook", "--message-file"])
 def test_script_entry_point_forwards_a_standard_report(tmp_path: Path, mode: str) -> None:
     destination = tmp_path.resolve() / "claude1-exports"
