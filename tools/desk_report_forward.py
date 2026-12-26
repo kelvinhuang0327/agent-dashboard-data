@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -164,12 +165,15 @@ def _prepare(fields: dict[str, Any], slot: str) -> None:
             values = fields.get(name) or []
             for value in [values] if isinstance(values, str) else values:
                 candidate = PUBLIC_PR.sub("public pull request link", value)
-                if desk_report_entry.PRIVATE.search(" ".join(candidate.split())):
+                # The public-text validator reads full-width forms as ASCII, so look at them the same way.
+                if desk_report_entry.PRIVATE.search(" ".join(unicodedata.normalize("NFKC", candidate).split())):
                     return
         # Use visibly similar Unicode separators that do not NFKC-fold back to
         # the blocked ASCII syntax in task_events.public_text. URLs are made
         # non-clickable while retaining their recognizable parts.
-        substitutions = str.maketrans({"/": "∕", "@": " (at) ", "<": "'", ">": "'", "`": "'"})
+        substitutions = str.maketrans({
+            "/": "∕", "／": "∕", "\\": "∖", "＼": "∖", "@": " (at) ", "＠": " (at) ",
+            "<": "'", "＜": "'", ">": "'", "＞": "'", "`": "'", "｀": "'"})
         for name in ("summary", "blocker", "next_step", "not_run"):
             value = fields.get(name)
             if isinstance(value, str):
