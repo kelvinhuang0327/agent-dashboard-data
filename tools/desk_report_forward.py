@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,10 @@ ENTRY = Path(__file__).with_name("desk_report_entry.py")
 FIELDS = {"task_id", "repo", "attempt", "revision", "scope", "observed_at", "source_ref", "status", "summary", "actor", "executor", "blocker", "next_step", "evidence", "not_run"}
 KEYS = "task_id|REPO|ATTEMPT|REVISION|SCOPE|SOURCE_PROVIDER|SOURCE_REF|ACTOR|EXECUTOR|MODEL|MODEL_REF|OBSERVED_AT|STATE|SUMMARY|BLOCKER|NEXT_STEP|EVIDENCE|NOT_RUN|VERIFICATION"
 BLOCK = re.compile(r"(?m)^```(?:text|yaml)?\s*\n(?P<body>(?:(?:" + KEYS + r"):.*(?:\n|$))+)(?P<end>```)$")
+# Models often leave the fence out. Only a whole block, first line to last line, counts.
+BARE = re.compile(r"(?m)^(?P<body>task_id:.*\n(?:(?:" + KEYS + r"):.*\n)+VERIFICATION:.*)$")
+STARTED = re.compile(r"(?m)^task_id:[ \t]*[^<\s].*\n(?:.*\n)*?OBSERVED_AT:")
+FENCE = re.compile(r"(?m)^[ \t]*```")
 # Placeholders in these optional fields mean "not filled", never literal text.
 EMPTY = {"", "null", "none", "unknown"}
 OPTIONAL = ("actor", "executor", "blocker", "next_step", "source_ref")
@@ -52,11 +57,20 @@ REASON_FIELDS = (
 )
 
 
+def _outside_fence(message: str, match: re.Match[str]) -> bool:
+    return len(FENCE.findall(message, 0, match.start())) % 2 == 0
+
+
+def _blocks(message: str) -> list[re.Match[str]]:
+    return [*BLOCK.finditer(message), *(m for m in BARE.finditer(message) if _outside_fence(message, m))]
+
+
 def parse_message(message: str) -> tuple[dict[str, Any] | None, bool]:
     """Return fields and whether a syntactically complete source block exists."""
-    blocks = list(BLOCK.finditer(message))
+    blocks = _blocks(message)
     if not blocks:
-        return None, False
+        # A started block that cannot be read must be reported, not dropped in silence.
+        return None, any(_outside_fence(message, m) for m in STARTED.finditer(message))
     # Multiple blocks are ambiguous; decline without selecting one.
     if len(blocks) != 1:
         return None, True
@@ -89,15 +103,18 @@ def parse_message(message: str) -> tuple[dict[str, Any] | None, bool]:
 
 
 def _block_lines(message: str) -> list[tuple[str, str]]:
-    block = BLOCK.search(message)
-    if not block:
+    blocks = _blocks(message)
+    if not blocks:
         return []
-    return [(key, value.strip()) for key, _, value in (line.partition(":") for line in block.group("body").splitlines())]
+    return [(key, value.strip()) for key, _, value in (line.partition(":") for line in blocks[0].group("body").splitlines())]
 
 
 def _ambiguity(message: str) -> str:
     seen: set[str] = set()
-    if len(list(BLOCK.finditer(message))) == 1:
+    blocks = _blocks(message)
+    if not blocks:
+        return "report block: unreadable"
+    if len(blocks) == 1:
         for key, _ in _block_lines(message):
             if key in seen:
                 return f"{key}: field repeated"
@@ -121,6 +138,15 @@ def _prepare(fields: dict[str, Any], slot: str) -> None:
 
     if slot.startswith("claude") and "actor" not in fields and "executor" not in fields:
         fields["executor"] = slot.capitalize()
+    # The turn has just ended, so a later time was guessed; the receive time is the closest known one.
+    observed = fields.get("observed_at", "")
+    if desk_report_entry.TIME.fullmatch(observed):
+        now = datetime.now(timezone.utc)
+        try:
+            if datetime.fromisoformat(observed.replace("Z", "+00:00")) > now:
+                fields["observed_at"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            pass  # The entry names an impossible date.
     scope = " ".join(fields.get("scope", "").split())
     # Private text is left unchanged so that the entry refuses the whole report.
     if scope and not desk_report_entry.IDENTITY.fullmatch(scope) and not desk_report_entry.PRIVATE.search(scope):
@@ -205,7 +231,7 @@ def _refused_field(request: dict[str, Any], reason: str) -> str:
     return f"unidentified field: {reason}"
 
 
-def forward(message: str, env: dict[str, str] | None = None, *, timeout: float = 4.0) -> tuple[int, str | None]:
+def forward(message: str, env: dict[str, str] | None = None, *, timeout: float = 20.0) -> tuple[int, str | None]:
     env = os.environ if env is None else env
     if env.get("DESK_SLOT") not in {"codex", "claude1", "claude2", "gemini"}:
         return 2, "invalid DESK_SLOT"
