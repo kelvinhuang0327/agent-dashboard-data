@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import tempfile
 from datetime import datetime, timezone
 
 from adapters.claude_adapter import to_event
@@ -15,6 +16,101 @@ from .desk_rounds import ERRORS, read
 from .validate import _unique
 
 SLOTS = ("codex", "claude1", "claude2", "gemini")
+PRIVATE_INTAKE_FILE = "task-report-intake-local.json"
+IMPORT_REASONS = (
+    "匯出目錄不存在", "匯出目錄無法核對", "來源讀取時間無法核對",
+    "檔案或 JSON 無法核對", "Repo 不在清單", "回報欄位或來源身分不符",
+    "收件檔無法寫入或事件內容衝突",
+)
+
+
+def _private_timestamp(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+    except ValueError:
+        return None
+    return value if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
+
+
+def _write_private_source_reads(folder, source_reads):
+    path = folder / PRIVATE_INTAKE_FILE
+    if path.is_symlink() or path.exists() and (
+            not path.is_file() or path.stat().st_uid != os.getuid() or path.stat().st_mode & 0o077):
+        raise ValueError("private source-read record required")
+    payload = {"format": 1, "sources": {
+        slot: {"last_success_at": _private_timestamp(source_reads.get(slot))} for slot in SLOTS
+    }}
+    descriptor, temporary = tempfile.mkstemp(prefix=".task-report-intake-", dir=folder)
+    try:
+        os.fchmod(descriptor, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, ensure_ascii=False, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        if path.is_symlink():
+            raise ValueError("private source-read record cannot be a symlink")
+        os.replace(temporary, path)
+    finally:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+
+
+def _read_private_source_reads(folder):
+    path = folder / PRIVATE_INTAKE_FILE
+    if not path.exists():
+        return {}
+    if path.is_symlink() or not path.is_file() or path.stat().st_uid != os.getuid() or path.stat().st_mode & 0o077:
+        return {}
+    payload = json.loads(read(path)[0], object_pairs_hook=_unique)
+    if not isinstance(payload, dict) or payload.get("format") != 1 or not isinstance(payload.get("sources"), dict):
+        return {}
+    source_reads = payload["sources"]
+    if set(source_reads) != set(SLOTS):
+        return {}
+    result = {}
+    for slot in SLOTS:
+        value = source_reads[slot]
+        if not isinstance(value, dict) or set(value) != {"last_success_at"}:
+            return {}
+        timestamp = value["last_success_at"]
+        if timestamp is not None and _private_timestamp(timestamp) is None:
+            return {}
+        result[slot] = timestamp
+    return result
+
+
+def private_source_intake(folder, feed):
+    """Combine local last-read times with fixed rejection counts and reasons."""
+    try:
+        source_reads = _read_private_source_reads(folder)
+    except ERRORS:
+        source_reads = {}
+    counts = feed.get("intake", {}) if isinstance(feed, dict) else {}
+    details = feed.get("import_details", []) if isinstance(feed, dict) else []
+    result = {}
+    for slot in SLOTS:
+        source_count = counts.get(slot, {}) if isinstance(counts, dict) else {}
+        reasons = []
+        if isinstance(details, list):
+            for detail in details:
+                if (isinstance(detail, (tuple, list)) and len(detail) == 3 and detail[0] == slot
+                        and detail[2] in IMPORT_REASONS and detail[2] not in reasons):
+                    reasons.append(detail[2])
+        timestamp = source_reads.get(slot) if slot in counts else None
+        if timestamp is None and not reasons:
+            reasons.append("來源讀取時間無法核對")
+        skipped = source_count.get("skipped") if isinstance(source_count, dict) else None
+        result[slot] = {
+            "last_success_at": timestamp,
+            "skipped": skipped if type(skipped) is int and skipped >= 0 else None,
+            "reasons": reasons,
+        }
+    return result
 
 
 def convert(slot, raw, published, owner):
@@ -81,10 +177,14 @@ def refresh_exports(folder, repos, owner, *, diagnostics=None):
     inbox = folder / "task-reports.jsonl"
     published = datetime.now(timezone.utc).isoformat(timespec="seconds")
     result = {}
+    source_reads = {}
     for slot in SLOTS:
         directory = folder / (slot + "-exports")
         count = result[slot] = {"loaded": 0, "skipped": 0}
         if not directory.exists() and not directory.is_symlink():
+            source_reads[slot] = None
+            if diagnostics is not None:
+                diagnostics.append((slot, 0, "匯出目錄不存在"))
             continue
         try:
             st = directory.stat()
@@ -93,10 +193,12 @@ def refresh_exports(folder, repos, owner, *, diagnostics=None):
                 raise ValueError("private directory required")
             paths = sorted(directory.glob("*.json"))
         except ERRORS:
+            source_reads[slot] = None
             count["skipped"] += 1
             if diagnostics is not None:
                 diagnostics.append((slot, 0, "匯出目錄無法核對"))
             continue
+        source_reads[slot] = published
         for position, file in enumerate(paths, 1):
             reason = "檔案或 JSON 無法核對"
             try:
@@ -116,4 +218,5 @@ def refresh_exports(folder, repos, owner, *, diagnostics=None):
                 count["skipped"] += 1
                 if diagnostics is not None:
                     diagnostics.append((slot, position, reason))
+    _write_private_source_reads(folder, source_reads)
     return result

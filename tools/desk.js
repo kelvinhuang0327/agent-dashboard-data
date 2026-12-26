@@ -20,6 +20,7 @@ const memberStates={not_started:"待開工",pending:"尚無回報",done:"底冊�
 const ledgers={"seven-repo-88":"階段任務","formal-acceptance-gates":"正式驗收關卡",reports:"回報清單"};
 const titles={home:"首頁",decisions:"裁定中心",tasks:"任務清單",sources:"來源與同步"};
 let packet, data, panel=null, tab="home", filter="pending", scope="reports", query="", selected=null;
+let decisionOwnerOnly=false;
 let taskState="work", taskKind="task";
 let commonTasks=true;
 // Outlives redraws so that an automatic update keeps the view; openTasks() resets it.
@@ -69,13 +70,27 @@ function openTasks(state="",kind="",repo="",row=null,currentOnly=false){
   taskSelectionHint=row&&!target?"返回任務前重新核對失敗：Repo、代號與 attempt 不是唯一組合，未選取任務。":"";
   navigate("tasks");
 }
+function ownerDecisionRequired(row){
+  return category(row)==="pending"&&
+    (row.owner_action_required===true||packet.private?.rulings?.items?.[row.id]?.owner_action_required===true);
+}
+function openOwnerDecisions(){
+  tab="decisions";selected=null;query="";filter="pending";decisionOwnerOnly=true;draw();
+}
 function taskLine(r,now) {
   const item=window.DeskFocus?.partition([r],now).all[0];
-  const tags=item?.reason_tags||[];
   const association=window.DashDecisionLinkModel?.associationState(r,data.decisions,data.task_decisions||[]);
-  if(association && association.state!=="missing")tags.push(association.state==="linked"?"關聯裁定":"裁定關聯待核對");
-  return div("stack",div("spread",pill(taskLabel(r,now)),small(kindNames[r.kind||"task"])),
-    ...(tags.length?[div("row",...tags.map(t=>pill(t)))]:[]),
+  const flags=item?.reason_flags||{};
+  const freshness=flags.offline?"來源離線":flags.expired?"回報已逾期":flags.time_anomaly?"時間異常":
+    flags.missing_ttl||flags.missing_observation?"時效未知":item&&item.next_boundary_ms!==null?"時效內":"時效未知";
+  const gapFields=[...new Set((item?.gaps||[]).map(g=>g.field).filter(Boolean))];
+  const decisionMarker=!association||association.state==="missing"?"無關聯裁定":
+    association.state==="linked"?"裁定 · 關聯裁定":"裁定 · 關聯待核對";
+  const markers=[pill("主狀態 · "+taskLabel(item?.row||r,now)),pill("時效 · "+freshness),
+    pill(gapFields.length?"缺件 · "+gapFields.join("、"):"無缺件"),pill(decisionMarker)];
+  const extra=[...new Set(item?.reason_tags||[])];
+  return div("stack",div("spread",small(kindNames[r.kind||"task"]),small(taskScope(r))),
+    div("row",...markers),...(extra.length?[div("row",...extra.map(t=>pill(t)))]:[]),
     node("strong",r.title),small(taskScope(r)+" · "+r.code+" · attempt "+taskAttemptValue(r)+
     " · 平台 "+(names[r.provider]||r.provider||"未知")+
     " · 執行者 "+(r.executor||"未知")+" · 回報者 "+(r.actor||"未知")+" · 模型 "+(r.model||"未知")+
@@ -89,26 +104,41 @@ function sourceSummary(feed){
   else details.push(small("比較基準與差異：未知（快照未提供比較基準）。"));
   if(info?.baseline)details.push(small("狀態變更分項：未知（快照未提供前後狀態配對）。"));
   const ledgerInfo=info?.ledgers||[];
+  const ledgerSummary=l=>{
+    const reported=l?.reported;
+    if(["seven-repo-88","formal-acceptance-gates"].includes(l?.id)&&l.status!=="reconciled"&&
+       Number.isInteger(reported?.done)&&Number.isInteger(reported?.total)&&reported.total>0){
+      return l.id+"　來源自報 "+reported.done+"／"+reported.total+"（"+
+        (100*reported.done/reported.total).toFixed(1)+"%），截至 "+(l.as_of||"日期未知")+
+        "，沒有逐項清單，未經核算。";
+    }
+    return l.id+"　缺逐項底冊，無法核算分母。";
+  };
   for(const l of ledgerInfo){
     const rate=n=>l.denominator?n+"/"+l.denominator+" ("+(100*n/l.denominator).toFixed(1)+"%)":"無分母";
-    details.push(small(l.id+"　"+(l.complete?"完成 "+rate(l.states.done||0)+" · 阻塞 "+rate(l.states.blocked||0)+
+    if(l.complete)details.push(small(l.id+"　完成 "+rate(l.states.done||0)+" · 阻塞 "+rate(l.states.blocked||0)+
       " · 排除 "+l.excluded+" · 各狀態 "+Object.entries(l.states).map(([k,n])=>k+" "+n+
-      (l.delta?"（變化 "+l.delta[k]+"）":"")).join("、"):"缺逐項底冊，無法核算完成及阻塞比例。")));
+      (l.delta?"（變化 "+l.delta[k]+"）":"")).join("、")));
+    else details.push(small(ledgerSummary(data.ledgers.find(item=>item.id===l.id)||{id:l.id})));
   }
   for(const l of data.ledgers||[])if(!ledgerInfo.some(item=>item.id===l.id)){
     if(l.status==="reconciled" && Array.isArray(l.members)){
       const members=l.members.filter(m=>!["skipped","superseded"].includes(m.state));
       details.push(small(l.id+"　分母 "+members.length+" · 完成 "+members.filter(m=>m.state==="done").length));
-    }else details.push(small(l.id+"　缺逐項底冊，無法核算分母。"));
+    }else details.push(small(ledgerSummary(l)));
   }
   const intake=Object.entries(feed.intake||{}).map(([k,raw])=>{
     const v=raw&&typeof raw==="object"?raw:{};
-    return (names[k]||k)+" 最近成功讀取 "+timestampOrUnknown(v.last_success_at)+
-      " · "+(v.loaded?"有效匯出 "+v.loaded:"待來源匯出")+(v.skipped?" · 拒收 "+v.skipped:"");
+    const local=packet.private?.source_intake?.[k]||{};
+    const reasons=Array.isArray(local.reasons)?local.reasons:[];
+    return (names[k]||k)+" 最近成功讀取 "+timestampOrUnknown(local.last_success_at)+
+      " · "+(v.loaded?"有效匯出 "+v.loaded:"待來源匯出")+
+      (Number.isInteger(local.skipped)&&local.skipped>0?" · 拒收 "+local.skipped:"")+
+      (reasons.length?" · 原因 "+reasons.join("、"):"");
   });
   const readSummary=intake.length?intake.join("　"):"來源讀取／匯入統計：未知（快照未提供 intake）。";
   const refresh=packet.private?.refresh_meta||{};
-  const lastSuccess=refresh.last_success??feed.last_success_at;
+  const lastSuccess=refresh.last_success;
   return div("stack",small("本機程式建置 "+(refresh.program_build_id||"未知")),
     small("任務清單版次 "+timestampOrUnknown(feed.edition_at)),
     small("來源最近輪詢 "+timestampOrUnknown(refresh.polled_at)+" · 最後成功讀取 "+timestampOrUnknown(lastSuccess)),
@@ -124,9 +154,8 @@ function homeView(){
   const now=Date.now(), focus=window.DeskFocus.partition(rows,now);
   const list=(state="",kind="task")=>window.DeskFocus.listRows(focus,{state,kind,mode:"current"});
   const attention=window.DeskFocus.listRows(focus,{state:"attention",mode:"all"});
-  const ownerTasks=rows.filter(r=>r.owner_action_required===true);
-  const ownerDecisions=data.decisions.filter(r=>category(r)==="pending"&&
-    (r.owner_action_required===true||packet.private?.rulings?.items?.[r.id]?.owner_action_required===true));
+  const ownerTasks=window.DeskFocus.listRows(focus,{state:"owner_action_required",mode:"all"});
+  const ownerDecisions=data.decisions.filter(ownerDecisionRequired);
   // Same filter the task list applies on open, history included.
   const opened=(state="",kind="")=>window.DeskFocus.listRows(focus,{state,kind}).length;
   const entry=r=>{
@@ -142,9 +171,11 @@ function homeView(){
   }
   box.append(div("box pad stack",node("h2","待本人處理 · "+(ownerTasks.length+ownerDecisions.length)+" 筆"),
     node("h3","任務 · "+ownerTasks.length+" 筆"),
-    ...ownerTasks.map(row=>div("choice",small("任務明確標記"),entry(row))),
+    ...ownerTasks.slice(0,5).map(row=>div("choice",small("任務明確標記"),entry(row))),
+    button("查看全部 "+ownerTasks.length+" 筆",()=>openTasks("owner_action_required")),
     node("h3","裁定 · "+ownerDecisions.length+" 筆"),
-    ...ownerDecisions.map(row=>div("choice",small("裁定需要 Owner"),button(row.question,()=>navigate("decisions",row.id)))),
+    ...ownerDecisions.slice(0,5).map(row=>div("choice",small("裁定需要本人"),button(row.question,()=>navigate("decisions",row.id)))),
+    button("查看全部 "+ownerDecisions.length+" 筆",openOwnerDecisions),
     ...(!ownerTasks.length&&!ownerDecisions.length?[small("目前沒有明確標記待本人處理的項目。")]:[])));
   const decisionLabel=(packet.private?.rulings?panel.reviewCurrent?.():fresh())?"待裁定":"待裁定（最後已知）";
   const b=button(decisionLabel,()=>navigate("decisions"));b.append(node("b",pending.length));stats.append(b);
@@ -164,16 +195,17 @@ function homeView(){
   if(feed)for(const [key,label] of cats){
     const rowsHere=list(key);
     box.append(div("box pad stack",node("h2",label+" · "+rowsHere.length+" 筆"),
-      ...(rowsHere.length?rowsHere.slice(0,8).map(entry):[small("目前沒有可核對的回報，可能有尚未回報的工作。")]),
-      ...(rowsHere.length>8?[button("查看全部"+label,()=>openCurrent(key))]:[])));
+      ...(rowsHere.length?rowsHere.slice(0,5).map(entry):[small("目前沒有可核對的回報，可能有尚未回報的工作。")]),
+      ...(rowsHere.length>5?[button("查看全部 "+rowsHere.length+" 筆",()=>openCurrent(key))]:[])));
   }
   if(feed)box.append(div("box pad stack",node("h2","需要核對 · "+attention.length+" 筆"),
     ...(focus?[small("待本人處理 "+focus.counts.owner_action_required+" · 狀態或驗收待查 "+focus.counts.needs_verification+
       " · 一般資訊缺欄 "+focus.counts.information_gaps+" · 歷史 "+focus.counts.history)]:[]),
-    ...(attention.length?attention.slice(0,8).map(entry):[small("目前沒有需核對的任務。")]),
-    ...(attention.length>8?[button("查看完整需要核對清單",()=>openTasks("attention"))]:[])));
+    ...(attention.length?attention.slice(0,5).map(entry):[small("目前沒有需核對的任務。")]),
+    ...(attention.length>5?[button("查看全部 "+attention.length+" 筆",()=>openTasks("attention"))]:[])));
   box.append(div("box pad stack",node("h2",decisionLabel+" · "+pending.length+" 筆"),
-    ...pending.map(r=>button(r.question,()=>navigate("decisions",r.id)))));
+    ...pending.slice(0,5).map(r=>button(r.question,()=>navigate("decisions",r.id))),
+    ...(pending.length>5?[button("查看全部 "+pending.length+" 筆",()=>navigate("decisions"))]:[])));
   const conversations=data.codex_conversations;
   if(conversations){
     const labels={started:"最近記錄回合開始，未見結束",completed:"最近記錄回合結束",
@@ -396,6 +428,7 @@ const color=s=>["automatic","owner","decided","ACCEPTED"].includes(s)?"good":
 function navigate(next, id=null){
   tab=next; selected=id; query="";
   if(tab==="decisions"){
+    decisionOwnerOnly=false;
     if(id)panel?.resetProject?.();
     filter=id ? category(data.decisions.find(r=>r.id===id)) : "pending";
   }
@@ -457,7 +490,8 @@ function draw(){
     if(!data.synthetic)panel?.decisionFilters?.(bar);
     const cards=div("stats");
     for(const key of ["pending","blocked","pending_acceptance","decided","superseded"]){
-      const count=data.decisions.filter(r=>category(r)===key&&(!panel?.includeDecision||panel.includeDecision(r))).length;
+      const count=data.decisions.filter(r=>category(r)===key&&(!decisionOwnerOnly||ownerDecisionRequired(r))&&
+        (!panel?.includeDecision||panel.includeDecision(r))).length;
       const b=button(states[key],()=>{filter=key;selected=null;query="";draw()},filter===key?"active":"");
       b.append(node("b",count));cards.append(b);
     }
@@ -498,7 +532,8 @@ function list(){
   const member=scope==="reports"?Object.keys(reports).map(task_id=>({task_id,repo:reports[task_id][0].repo})):
     data.ledgers.find(m=>m.id===scope)?.members || [];
   const base=tasks?member:data.decisions.filter(r=>data.synthetic||
-    (category(r)===filter&&(!panel?.includeDecision||panel.includeDecision(r))));
+    (category(r)===filter&&(!decisionOwnerOnly||ownerDecisionRequired(r))&&
+     (!panel?.includeDecision||panel.includeDecision(r))));
   if(!tasks&&panel?.rank)base.sort((a,b)=>panel.rank(a)-panel.rank(b));
   const rows=base.filter(r=>[r.id,r.repo,r.question,r.task_id,...(r.target_repos||[]),reports[r.task_id]?.[0]?.summary]
     .join(" ").toLowerCase().includes(query.toLowerCase().trim()));
@@ -582,13 +617,17 @@ function sources(){
       ...imported.map(row=>({row,imported:true,at:row.observed}))];
     const latest=events.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0))[0];
     const intake=taskFeed()?.intake?.[provider]||{};
+    const local=packet.private?.source_intake?.[provider]||{};
     const count=value=>Number.isInteger(value)&&value>=0?String(value):"未知";
     const note=latest?(latest.imported
       ? (latest.row.title||latest.row.code||"未知")+" · "+(taskNames[latest.row.state]||latest.row.state||"未知")+" · "+timestampOrUnknown(latest.at)
       : reportStatus(latest.row)?.note||"未知"):"尚無回報";
+    const lastRead=timestampOrUnknown(local.last_success_at);
+    const reasons=Array.isArray(local.reasons)?local.reasons:[];
     grid.append(div("stack",node("h3",name),small(note),
-      small("最後成功讀取 "+timestampOrUnknown(intake.last_success_at)),
-      small("有效匯出 "+count(intake.loaded)+" · 拒收 "+count(intake.skipped))));
+      small("最後成功讀取 "+lastRead+(reasons.length?" · 原因 "+reasons.join("、"):
+        lastRead==="未知"?" · 原因 來源讀取時間無法核對":"")),
+      small("有效匯出 "+count(intake.loaded)+" · 拒收 "+count(local.skipped??intake.skipped))));
   }
   $("extra").append(grid, div("box pad stack",node("h2","Dot 與 Muse 共讀同一版"),
     node("p","使用同一份 snapshot.json 的 SHA-256 比對版本。匯入時按照原始時效顯示，不會延長觀測。"),

@@ -112,6 +112,9 @@ def run(register="", trial="", native=False):
                 snapshot_updated_at=packet.get("snapshot", {}).get("updated_at"),
                 build_id=os.environ.get("DASHBOARD_BUILD_ID"),
             )
+            if desk.private_feed is not None and desk.folder is not None:
+                from .desk_auto_reports import private_source_intake
+                packet["private"]["source_intake"] = private_source_intake(desk.folder, desk.private_feed)
             pending = []
             for j in packet["private"]["jobs"]:
                 if (j.get("delivery") == "blocked" and j["phase"] == "queued" and desk.current(j)
