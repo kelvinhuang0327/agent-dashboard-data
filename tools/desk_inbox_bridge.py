@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +57,8 @@ def _safe_event(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def inbox_events(private_dir: Path, allowed_repos: set[str], *,
-                 model_pins=None, proofs=None) -> list[dict[str, Any]]:
+                 model_pins=None, proofs=None, warnings: list[str] | None = None,
+                 skipped_repos: Counter[str] | None = None) -> list[dict[str, Any]]:
     """Read fixed ``task-reports.jsonl`` and return contract-validated events.
 
     Missing inbox means no events. All accepted fields are revalidated against
@@ -79,8 +81,10 @@ def inbox_events(private_dir: Path, allowed_repos: set[str], *,
         registry = json.loads(read(private_dir / "reviewed-models.json")[0], object_pairs_hook=_unique)
     output = []
     seen: set[str] = set()
+    skipped: Counter[str] = Counter()
     for row in rows:
         if row["repo"] not in allowed_repos:
+            skipped[row["repo"]] += 1
             continue
         event = _safe_event(row)
         validate_event(event)
@@ -94,4 +98,9 @@ def inbox_events(private_dir: Path, allowed_repos: set[str], *,
                 public = {k: v for k, v in proof.items() if k != "scope"}
                 proofs[_digest(event)] = dict(public, source_ref=event["source_ref"])
         output.append(event)
+    if warnings is not None:
+        for repo, count in sorted(skipped.items()):
+            warnings.append(f"{count} 筆回報未顯示：{repo} 不在 repo 清單")
+    if skipped_repos is not None:
+        skipped_repos.update(skipped)
     return output

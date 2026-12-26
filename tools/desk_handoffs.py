@@ -3,6 +3,9 @@ import hashlib
 import json
 import os
 import re
+import stat
+from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .desk_acceptance import REPORT
@@ -22,6 +25,61 @@ CONFIG = "repo-sources.json"
 
 def section(repo, label, note, ref):
     return {"repo": repo, "name": label, "note": clean(note, 340), "ref": ref}
+
+
+def report_error_warning(private_dir, warnings):
+    """Summarize automatic report failures without showing their details."""
+    file = Path(private_dir) / "report-errors.log"
+    if not file.exists() and not file.is_symlink():
+        return
+    try:
+        info = file.stat()
+        if (file.is_symlink() or not file.is_file() or info.st_uid != os.getuid()
+                or info.st_mode & 0o077):
+            raise ValueError("untrusted report error log")
+        text, _ = read(file)
+        entries = []
+        for line in text.splitlines():
+            match = re.fullmatch(r"(\S+) slot=[A-Za-z0-9_-]+ field=.+", line)
+            if not match:
+                continue
+            observed = datetime.fromisoformat(match[1].replace("Z", "+00:00"))
+            if observed.tzinfo is not None and observed.utcoffset() is not None:
+                entries.append(observed.astimezone(timezone.utc))
+        if entries:
+            latest = max(entries).isoformat()
+            warnings.append(f"自動回報失敗 {len(entries)} 筆，最近一次 {latest}")
+        elif text.strip():
+            warnings.append("自動回報錯誤紀錄無法核對。")
+    except ERRORS:
+        warnings.append("自動回報錯誤紀錄無法核對。")
+
+
+def unlisted_report_exports(private_dir, allowed_repos):
+    """Count validly named repos in auto-import exports before their allowlist filter."""
+    skipped = Counter()
+    for slot in ("codex", "claude1", "claude2", "gemini"):
+        directory = Path(private_dir) / (slot + "-exports")
+        if not directory.exists() and not directory.is_symlink():
+            continue
+        try:
+            info = directory.stat()
+            if (directory.is_symlink() or not stat.S_ISDIR(info.st_mode)
+                    or directory.resolve() != directory.absolute()
+                    or info.st_uid != os.getuid() or info.st_mode & 0o077):
+                continue
+            files = sorted(directory.glob("*.json"))
+        except ERRORS:
+            continue
+        for file in files:
+            try:
+                document = json.loads(read(file)[0], object_pairs_hook=_unique)
+                repo = check_id(document.get("repo")) if isinstance(document, dict) else None
+            except ERRORS:
+                continue
+            if repo is not None and repo not in allowed_repos:
+                skipped[repo] += 1
+    return skipped
 
 
 def overview(file):
@@ -297,6 +355,8 @@ def collect(cfg, reports, *, private_dir=None, exports=None, online=True):
         raise ValueError("workspace unavailable")
     repos = {check_id(r) for r in cfg["repos"]}
     cards, warnings, tasks, rounds = [], [], {}, {}
+    if private_dir is not None:
+        report_error_warning(private_dir, warnings)
     bindings = {}
     if private_dir is not None and (private_dir / "reviewed-task-bindings.json").exists():
         try:
@@ -338,20 +398,25 @@ def collect(cfg, reports, *, private_dir=None, exports=None, online=True):
     proofs = {}
     intake = {}
     diagnostics = []
+    skipped_reports = Counter()
     if private_dir is not None and cfg.get("inbox") is True:
         from .desk_inbox_bridge import inbox_events
         try:
             if cfg.get("auto_reports") is True:
                 from .desk_auto_reports import refresh_exports
+                skipped_reports.update(unlisted_report_exports(private_dir, repos))
                 intake = refresh_exports(private_dir, repos, cfg.get("report_owner"), diagnostics=diagnostics)
             try:
-                local_events = inbox_events(private_dir, repos, model_pins=cfg.get("model_pins"), proofs=proofs)
+                local_events = inbox_events(private_dir, repos, model_pins=cfg.get("model_pins"),
+                                            proofs=proofs, skipped_repos=skipped_reports)
             except ERRORS:
                 proofs.clear()
-                local_events = inbox_events(private_dir, repos)
+                local_events = inbox_events(private_dir, repos, skipped_repos=skipped_reports)
                 warnings.append("模型證據無法核對，模型保留未知。")
         except ERRORS:
             warnings.append("本機任務回報檔無法核對，未採用。")
+        for repo, count in sorted(skipped_reports.items()):
+            warnings.append(f"{count} 筆回報未顯示：{repo} 不在 repo 清單")
     for row in event_rows(reports, report_files(base, repos, rounds, cfg), warnings, exports, online, local_events, proofs):
         key = row["repo"], row["code"]
         prior = tasks.get(key)
