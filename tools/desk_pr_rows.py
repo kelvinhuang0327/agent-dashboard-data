@@ -2,21 +2,37 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import subprocess
 import time
-import argparse
-from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 from tools.desk_github import OWNER, OID
 
 SOURCES_FILE = "pr-sources.json"
 OUTPUT_FILE = "pr-rows.json"
-# A repository with 1,100 pull requests already needs about 40 seconds on its own.
-FETCH_SECONDS = 300
+FETCH_SECONDS = 22
+PAGE_SIZE = 25
+FULL_PAGE_SIZE = 100
+STATES = "[OPEN,CLOSED,MERGED]"
+LIVE_FIELDS = "mergeable statusCheckRollup{state contexts(first:1){totalCount}}"
+
+
+def _checks(value):
+    rollup = value.get("statusCheckRollup")
+    if rollup is None:
+        return "none"
+    if not isinstance(rollup, dict):
+        return "unknown"
+    contexts = rollup.get("contexts")
+    if isinstance(contexts, dict) and contexts.get("totalCount") == 0:
+        return "none"
+    return {"SUCCESS": "pass", "FAILURE": "fail", "ERROR": "fail",
+            "PENDING": "pending", "EXPECTED": "pending"}.get(rollup.get("state"), "unknown")
 
 
 def _pull_row(name, value):
@@ -24,31 +40,53 @@ def _pull_row(name, value):
         raise ValueError("invalid pull request")
     number = value.get("number")
     title = value.get("title")
-    state = value.get("state")
+    raw_state = value.get("state")
     head_info = value.get("head")
-    head = head_info.get("sha") if isinstance(head_info, dict) else None
-    updated = value.get("updated_at")
-    merged = value.get("merged_at")
+    head = value.get("headRefOid") or (head_info.get("sha") if isinstance(head_info, dict) else None)
+    updated = value.get("updatedAt", value.get("updated_at"))
+    merged = value.get("mergedAt", value.get("merged_at"))
+    draft = value.get("isDraft", False)
     if (type(number) is not int or number < 1 or not isinstance(title, str)
-            or state not in ("open", "closed") or not isinstance(head, str)
-            or OID.fullmatch(head) is None or not isinstance(updated, str) or not updated):
+            or raw_state not in ("OPEN", "CLOSED", "MERGED", "open", "closed")
+            or not isinstance(head, str) or OID.fullmatch(head) is None
+            or not isinstance(updated, str) or not updated or type(draft) is not bool):
         raise ValueError("invalid pull request fields")
     if merged is not None and (not isinstance(merged, str) or not merged):
         raise ValueError("invalid merge time")
 
-    is_merged = state == "closed" and merged is not None
+    state = raw_state.upper()
+    is_merged = state == "MERGED" or (state == "CLOSED" and merged is not None)
+    if is_merged:
+        pr_state = "merged"
+    elif state == "CLOSED":
+        pr_state = "closed"
+    elif draft:
+        pr_state = "draft"
+    else:
+        pr_state = "open"
+
+    mergeable_raw = value.get("mergeable")
+    mergeable = {"MERGEABLE": "yes", "CONFLICTING": "conflict"}.get(mergeable_raw, "unknown")
+    checks = _checks(value) if "statusCheckRollup" in value else "none"
+    owner_action_required = (pr_state == "open" and mergeable == "yes"
+                             and checks in ("pass", "none"))
     return {
         "repo": name,
         "code": f"pr-{number}",
         "title": title,
-        "state": "reported" if state == "open" or is_merged else "unknown",
+        # The generic handoff feed must never call a merged PR accepted or awaiting verification.
+        "state": "reported" if pr_state in ("open", "draft") else "unknown",
         "kind": "pr",
         "origin_kind": "github_pr",
         "source": "GitHub PR",
         "head_commit": head,
         "updated_at": updated,
         "merged_at": merged,
-        "observed": merged if is_merged else updated,
+        "observed": merged if is_merged and merged else updated,
+        "pr_state": pr_state,
+        "checks": checks,
+        "mergeable": mergeable,
+        "owner_action_required": owner_action_required,
         "provider": None,
         "platform": None,
         "executor": None,
@@ -57,9 +95,7 @@ def _pull_row(name, value):
     }
 
 
-def _fetch_repo(name, run=subprocess.run, gh_binary=None):
-    if not isinstance(name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", name) is None:
-        raise ValueError("invalid repo")
+def _graphql(fields, run=subprocess.run, gh_binary=None):
     binary = gh_binary or next((path for path in ("/opt/homebrew/bin/gh", "/usr/local/bin/gh")
                                 if Path(path).is_file()), None)
     if binary is None:
@@ -67,12 +103,9 @@ def _fetch_repo(name, run=subprocess.run, gh_binary=None):
     env = {key: os.environ[key] for key in ("HOME", "TMPDIR", "LANG", "USER") if key in os.environ}
     env.update(PATH="/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin", GH_PROMPT_DISABLED="1",
                GH_NO_UPDATE_NOTIFIER="1", GH_NO_EXTENSION_UPDATE_NOTIFIER="1")
-    endpoint = f"repos/{OWNER}/{name}/pulls?state=all&per_page=100"
-    projection = "[.[] | {number: .number, title: .title, state: .state, " \
-        "updated_at: .updated_at, merged_at: .merged_at, head: {sha: .head.sha}}]"
-    result = run([binary, "api", "--hostname", "github.com", "--paginate", "--method", "GET",
-                  "--jq", projection, endpoint], env=env, stdin=subprocess.DEVNULL,
-                 capture_output=True, timeout=FETCH_SECONDS, check=True)
+    query = "query{" + " ".join(fields) + "}"
+    result = run([binary, "api", "--hostname", "github.com", "graphql", "-f", "query=" + query],
+                 env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=FETCH_SECONDS, check=True)
     raw = result.stdout
     if isinstance(raw, bytes):
         if len(raw) > 8_000_000:
@@ -80,50 +113,190 @@ def _fetch_repo(name, run=subprocess.run, gh_binary=None):
         raw = raw.decode("utf-8")
     elif not isinstance(raw, str) or len(raw.encode("utf-8")) > 8_000_000:
         raise ValueError("invalid response")
-    pages = []
-    decoder = json.JSONDecoder()
-    offset = 0
-    while offset < len(raw):
-        while offset < len(raw) and raw[offset].isspace():
-            offset += 1
-        if offset == len(raw):
-            break
-        page, offset = decoder.raw_decode(raw, offset)
-        if not isinstance(page, list):
-            raise ValueError("invalid pull request page")
-        pages.append(page)
-    pulls = {}
-    for page in pages:
-        for item in page:
-            row = _pull_row(name, item)
-            number = int(row["code"][3:])
-            previous = pulls.get(number)
-            if previous is not None and previous != row:
-                raise ValueError("conflicting duplicate pull request")
-            pulls[number] = row
-    return [pulls[number] for number in sorted(pulls)]
+    document = json.loads(raw)
+    data = document.get("data")
+    errors = document.get("errors", [])
+    if not isinstance(data, dict):
+        return {}, {"*"}
+    failed = set()
+    for error in errors if isinstance(errors, list) else [None]:
+        path = error.get("path") if isinstance(error, dict) else None
+        alias = path[0] if isinstance(path, list) and path else None
+        failed.add(alias if isinstance(alias, str) else "*")
+    return data, failed
 
 
-def collect(repos, fetch_fn=_fetch_repo):
-    """Fetch every configured repo, keeping an explicit failure for any failed read."""
+def _fetch_page_batch(names, cursors, firsts, mode):
+    if mode not in ("all", "open"):
+        raise ValueError("invalid query mode")
+    state_arg = STATES if mode == "all" else "[OPEN]"
+    fields = []
+    aliases = {}
+    for index, name in enumerate(names):
+        if not isinstance(name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", name) is None:
+            raise ValueError("invalid repo")
+        alias = "r" + str(index)
+        aliases[alias] = name
+        first = firsts[name]
+        cursor = cursors.get(name)
+        after = " after:" + json.dumps(cursor) if cursor is not None else ""
+        detail = "number title state isDraft headRefOid updatedAt mergedAt"
+        if mode == "open":
+            detail += " " + LIVE_FIELDS
+        fields.append(f'{alias}:repository(owner:"{OWNER}",name:{json.dumps(name)})' +
+                      "{nameWithOwner pullRequests(first:" + str(first) + ",states:" + state_arg +
+                      ",orderBy:{field:UPDATED_AT,direction:DESC}" + after +
+                      "){nodes{" + detail + "} pageInfo{hasNextPage endCursor}}}")
+    data, failed_aliases = _graphql(fields)
+    results = {}
+    for alias, name in aliases.items():
+        raw = data.get(alias)
+        if alias in failed_aliases or "*" in failed_aliases or not isinstance(raw, dict):
+            results[name] = None
+            continue
+        if raw.get("nameWithOwner") != OWNER + "/" + name:
+            results[name] = None
+            continue
+        connection = raw.get("pullRequests")
+        info = connection.get("pageInfo") if isinstance(connection, dict) else None
+        items = connection.get("nodes") if isinstance(connection, dict) else None
+        if (not isinstance(items, list) or not isinstance(info, dict)
+                or type(info.get("hasNextPage")) is not bool
+                or (info["hasNextPage"] and not isinstance(info.get("endCursor"), str))):
+            results[name] = None
+            continue
+        results[name] = {"rows": items, "has_next": info["hasNextPage"], "cursor": info.get("endCursor")}
+    return results
+
+
+def _old_by_repo(previous):
+    grouped = {}
+    if isinstance(previous, dict) and isinstance(previous.get("rows"), list):
+        for row in previous["rows"]:
+            if isinstance(row, dict) and isinstance(row.get("repo"), str) and isinstance(row.get("code"), str):
+                grouped.setdefault(row["repo"], {})[row["code"]] = dict(row)
+    return grouped
+
+
+def _old_statuses(previous):
+    if not isinstance(previous, dict) or not isinstance(previous.get("repos"), list):
+        return {}
+    return {row.get("repo"): row for row in previous["repos"]
+            if isinstance(row, dict) and isinstance(row.get("repo"), str)}
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def collect(repos, previous=None, *, full=False, page_fetch_fn=None, now_fn=_now):
+    """Incrementally fetch changed PRs, refresh every open PR, and retain failed repos verbatim."""
     names = tuple(dict.fromkeys(repos))
     if not names:
         return {"format": 1, "source": "GitHub PR", "repos": [], "rows": []}
+    page_fetch = page_fetch_fn or _fetch_page_batch
+    old_rows = _old_by_repo(previous)
+    old_statuses = _old_statuses(previous)
+    candidate = {}
+    needs_full = {}
+    for name in names:
+        status = old_statuses.get(name, {})
+        cached = old_rows.get(name, {})
+        read_at = status.get("read_at")
+        consistent = type(status.get("count")) is int and status.get("count") == len(cached)
+        needs_full[name] = full or not isinstance(read_at, str) or not read_at or not consistent
+        candidate[name] = {} if needs_full[name] else {code: dict(row) for code, row in cached.items()}
 
-    with ThreadPoolExecutor(max_workers=min(7, len(names))) as executor:
-        futures = {name: executor.submit(fetch_fn, name) for name in names}
-        statuses = []
-        rows = []
-        for name in names:
-            try:
-                repo_rows = futures[name].result()
-            except Exception:
-                statuses.append({"repo": name, "status": "failed", "count": None,
-                                 "error": "read_failed"})
+    failed = set()
+    active = list(names)
+    cursors = {name: None for name in names}
+    while active:
+        firsts = {name: FULL_PAGE_SIZE if needs_full[name] else PAGE_SIZE for name in active}
+        try:
+            pages = page_fetch(tuple(active), cursors, firsts, "all")
+        except Exception:
+            failed.update(active)
+            break
+        next_active = []
+        for name in active:
+            page = pages.get(name) if isinstance(pages, dict) else None
+            if (not isinstance(page, dict) or not isinstance(page.get("rows"), list)
+                    or type(page.get("has_next")) is not bool):
+                failed.add(name)
                 continue
-            statuses.append({"repo": name, "status": "ok", "count": len(repo_rows)})
-            rows.extend(repo_rows)
+            try:
+                normalized = [_pull_row(name, item) for item in page["rows"]]
+            except (TypeError, ValueError):
+                failed.add(name)
+                continue
+            old_codes = old_rows.get(name, {})
+            overlapped = not needs_full[name] and any(row["code"] in old_codes for row in normalized)
+            for row in normalized:
+                candidate[name][row["code"]] = row
+            if overlapped or not page["has_next"]:
+                continue
+            cursor = page.get("cursor")
+            if not isinstance(cursor, str) or cursor == cursors[name]:
+                failed.add(name)
+                continue
+            cursors[name] = cursor
+            next_active.append(name)
+        active = next_active
 
+    # A separate live pass is required because check rollups and mergeability can change
+    # without changing the pull request's updatedAt value.
+    active = [name for name in names if name not in failed]
+    cursors = {name: None for name in active}
+    while active:
+        firsts = {name: PAGE_SIZE for name in active}
+        try:
+            pages = page_fetch(tuple(active), cursors, firsts, "open")
+        except Exception:
+            failed.update(active)
+            break
+        next_active = []
+        for name in active:
+            page = pages.get(name) if isinstance(pages, dict) else None
+            if (not isinstance(page, dict) or not isinstance(page.get("rows"), list)
+                    or type(page.get("has_next")) is not bool):
+                failed.add(name)
+                continue
+            try:
+                normalized = [_pull_row(name, item) for item in page["rows"]]
+            except (TypeError, ValueError):
+                failed.add(name)
+                continue
+            if any(row["pr_state"] not in ("open", "draft") for row in normalized):
+                failed.add(name)
+                continue
+            for row in normalized:
+                candidate[name][row["code"]] = row
+            if not page["has_next"]:
+                continue
+            cursor = page.get("cursor")
+            if not isinstance(cursor, str) or cursor == cursors[name]:
+                failed.add(name)
+                continue
+            cursors[name] = cursor
+            next_active.append(name)
+        active = next_active
+
+    statuses = []
+    rows = []
+    for name in names:
+        if name in failed:
+            cached = old_rows.get(name, {})
+            old_status = old_statuses.get(name, {})
+            read_at = old_status.get("read_at")
+            statuses.append({"repo": name, "status": "failed", "count": len(cached),
+                             "read_at": read_at if isinstance(read_at, str) else None,
+                             "error": "read_failed"})
+            rows.extend(cached.values())
+            continue
+        read_at = now_fn()
+        repo_rows = sorted(candidate[name].values(), key=lambda row: int(row["code"][3:]))
+        statuses.append({"repo": name, "status": "ok", "count": len(repo_rows), "read_at": read_at})
+        rows.extend(repo_rows)
     return {"format": 1, "source": "GitHub PR", "repos": statuses, "rows": rows}
 
 
@@ -168,21 +341,35 @@ def load_repos(private_dir):
     return repos
 
 
+def load_previous(private_dir):
+    source = Path(private_dir) / OUTPUT_FILE
+    if not source.exists() and not source.is_symlink():
+        return None
+    if source.is_symlink() or source.stat().st_mode & 0o077:
+        raise ValueError("private PR rows required")
+    document = json.loads(source.read_text(encoding="utf-8"))
+    if (not isinstance(document, dict) or document.get("format") != 1
+            or document.get("source") != "GitHub PR" or not isinstance(document.get("repos"), list)
+            or not isinstance(document.get("rows"), list)):
+        raise ValueError("invalid private PR rows")
+    return document
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--private-dir", required=True, type=Path)
+    parser.add_argument("--full", action="store_true", help="re-read every PR in every repo")
     args = parser.parse_args(argv)
     started = time.monotonic()
     repos = load_repos(args.private_dir)
-    document = collect(repos)
+    previous = load_previous(args.private_dir)
+    document = collect(repos, previous, full=args.full)
     output = args.private_dir / OUTPUT_FILE
     write_private(document, output)
-    elapsed = time.monotonic() - started
-    counts = ", ".join(f"{item['repo']}={item['count']}" for item in document["repos"])
     failures = [item["repo"] for item in document["repos"] if item["status"] != "ok"]
-    print(f"output={output} {counts} elapsed_seconds={elapsed:.2f}")
+    print(f"repos={len(document['repos'])} rows={len(document['rows'])} failed={len(failures)} "
+          f"elapsed_seconds={time.monotonic() - started:.2f}")
     if failures:
-        print("failed=" + ",".join(failures))
         return 1
     return 0
 

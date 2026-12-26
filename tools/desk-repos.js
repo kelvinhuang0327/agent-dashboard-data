@@ -27,6 +27,25 @@ const handoffLabels={
   accepted:"已驗收",pending:"待開工",registered:"已登記 · 無執行回報",unknown:"尚無回報",
   last:"最後已知",conflict:"需核對",not_run:"未執行",withdrawn:"已撤回或取代",skipped:"已略過"
 };
+const prFilterLabels=["可合併","草稿","有衝突","檢查失敗","檢查中","已合併","已關閉"];
+function prLabels(r){
+  if(r.pr_state==="merged")return ["已合併"];
+  if(r.pr_state==="closed")return ["已關閉"];
+  const labels=r.pr_state==="draft"?["草稿"]:[];
+  if(r.mergeable==="conflict")labels.push("有衝突");
+  if(r.checks==="fail")labels.push("檢查失敗");
+  if(r.checks==="pending"||r.checks==="unknown")labels.push("檢查中");
+  if(r.mergeable==="yes"&&["pass","none"].includes(r.checks))labels.push("可合併");
+  if(!labels.length)labels.push("檢查中");
+  return labels;
+}
+const prLabelColor=label=>label==="可合併"?"good":label==="有衝突"||label==="檢查失敗"?"bad":label==="已合併"?"good":"warn";
+const prReadDate=r=>typeof r.repo_read_at==="string"&&Number.isFinite(Date.parse(r.repo_read_at))?r.repo_read_at:null;
+function prTimes(rows){
+  const byRepo=new Map();
+  for(const row of rows)if(!byRepo.has(row.repo))byRepo.set(row.repo,prReadDate(row));
+  return [...byRepo].sort(([a],[b])=>a.localeCompare(b));
+}
 const handoffKey=r=>r.repo+"/"+(r.root||r.code);
 function handoffState(r,now=Date.now()){
   if(r.refs?.some(ref=>ref.remote)&&!syncReady())return "last";
@@ -58,9 +77,13 @@ panel.repoFilters=bar=>{
   const count=name=>page.filter(r=>inProject(r,name)&&inRepoGroup(r,repoGroup)).length;
   const repos=feed.repos.filter(name=>repoPage==="all"||page.some(r=>inProject(r,name)));
   if(!repos.includes(repoName))repoName="";
-  const project=select([["","所有 Repo"],...repos.map(name=>[name,name+"　"+count(name)+" 筆"])],"選擇 Repo");
+  const project=select([["","所有 Repo"],...repos.map(name=>{
+    const latest=repoPage==="pr"?prTimes(page.filter(r=>r.repo===name))[0]?.[1]:null;
+    return [name,name+"　"+count(name)+" 筆"+(latest?" · "+date(latest):"")];
+  })],"選擇 Repo");
   project.value=repoName;project.style.maxWidth="100%";
-  const state=select([["","所有狀態"],...Object.entries(handoffLabels)],"交接狀態");
+  const stateOptions=repoPage==="pr"?prFilterLabels.map(label=>[label,label]):Object.entries(handoffLabels);
+  const state=select([["","所有狀態"],...stateOptions],repoPage==="pr"?"PR 狀態":"交接狀態");
   state.value=repoState;
   project.onchange=()=>{repoName=project.value;selected=null;query="";repoState="";draw()};
   state.onchange=()=>{repoState=state.value;selected=null;list()};
@@ -88,23 +111,32 @@ panel.repoFilters=bar=>{
   }
   bar.append(...(repoPage==="finish"&&repos.length<2?[]:[project]),state,q);
   $("counts").append(stats);
-  $("foot").textContent="清單與防重登記不代表已開工。檔案更新時間不延長回報時效。";
+  $("foot").textContent=repoPage==="pr"?"PR 狀態是唯讀快照；資料時間依 Repo 顯示。":"清單與防重登記不代表已開工。檔案更新時間不延長回報時效。";
   if(feed.warnings.length)$("extra").append(more("來源提示 · "+feed.warnings.length+" 項",...feed.warnings.map(small)));
   list();
 };
 panel.repoList=()=>{
   const feed=packet.private.handoffs, now=Date.now();
   const group=pageRows(repoPage).filter(r=>inProject(r,repoName)&&inRepoGroup(r,repoGroup)&&inDay(r));
-  const rows=group.filter(r=>(!repoState||handoffState(r,now)===repoState)&&
+  const statusOf=r=>repoPage==="pr"?prLabels(r):[handoffState(r,now)];
+  const rows=group.filter(r=>(!repoState||statusOf(r).includes(repoState))&&
     [r.repo,r.code,r.title,r.blocker,r.plan,r.next,r.note,r.acceptance?.summary,r.acceptance?.revision,...(r.members||[]),...(r.changes||[]),...(r.previous||[]).map(p=>p.code)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-  const priority=Object.keys(handoffLabels);
-  rows.sort((a,b)=>priority.indexOf(handoffState(a,now))-priority.indexOf(handoffState(b,now))||
+  const priority=repoPage==="pr"?prFilterLabels:Object.keys(handoffLabels);
+  rows.sort((a,b)=>priority.indexOf(statusOf(a)[0])-priority.indexOf(statusOf(b)[0])||
     (repoPage==="finish"?(Date.parse(b.observed)||0)-(Date.parse(a.observed)||0):0)||a.repo.localeCompare(b.repo)||a.code.localeCompare(b.code,undefined,{numeric:true}));
   const stats=$("repo-stats");
   if(!stats)return;
-  const counts=priority.map(k=>[k,group.filter(r=>handoffState(r,now)===k).length]).filter(([,v])=>v);
+  const counts=priority.map(k=>[k,group.filter(r=>statusOf(r).includes(k)).length]).filter(([,v])=>v);
   stats.replaceChildren(node("strong",(repoPage==="all"?"":repoPages[repoPage]+" · ")+(repoName||"全部專案")+" · "+rows.length+" / "+group.length+" 筆"),
-    small(counts.map(([k,v])=>handoffLabels[k]+" "+v).join("　")));
+    small(counts.map(([k,v])=>(repoPage==="pr"?k:handoffLabels[k])+" "+v).join("　")));
+  if(repoPage==="pr"){
+    const times=prTimes(group), oldest=times.filter(([,value])=>value).sort((a,b)=>Date.parse(a[1])-Date.parse(b[1]))[0];
+    if(times.length)stats.append(small("PR 資料時間 · "+times.map(([name,value])=>name+" "+(value?date(value):"未知")).join("　")));
+    const stale=times.filter(([,value])=>value&&now-Date.parse(value)>6*60*60*1000);
+    if(stale.length)stats.append(div("note","PR 資料已超過 6 小時（"+stale.map(([name])=>name).join("、")+
+      "）· 請雙擊「更新看板.command」。"));
+    else if(times.length&&!oldest)stats.append(small("PR 資料時間未知。"));
+  }
   const box=$("list"), detail=$("detail"), prev=box.scrollTop;
   const expanded=new Set(Array.from(detail.querySelectorAll("details[open]"),d=>d.querySelector("summary").textContent.split(" · ")[0]));
   const oldKey=detail.dataset.handoff;
@@ -126,8 +158,10 @@ panel.repoList=()=>{
   for(const r of rows){
     const k=handoffState(r,now),btn=button("",()=>{selected=handoffKey(r);list()},"item"+(r===active?" selected":""));
     const label=r.plan_no?(r.list_name||"下一輪")+" · "+r.plan_no:r.code.startsWith("delivery-")?"本輪實作":r.code;
-    btn.append(div("spread",small(r.members?.join("、")||r.repo),pill(handoffLabels[k],handoffColor(k))),
-      r.title.length>68?r.title.slice(0,66)+"…":r.title,small(label+(r.observed?" · "+date(r.observed):"")));
+    const badges=repoPage==="pr"?statusOf(r).map(name=>pill(name,prLabelColor(name))):[pill(handoffLabels[k],handoffColor(k))];
+    btn.append(div("spread",small(r.members?.join("、")||r.repo),div("row",...badges)),
+      r.title.length>68?r.title.slice(0,66)+"…":r.title,
+      small(label+(r.observed?" · "+date(r.observed):"")+(repoPage==="pr"&&prReadDate(r)?" · 資料 "+date(prReadDate(r)):"")));
     box.append(btn);
   }
   box.scrollTop=keep?prev:0;
@@ -136,8 +170,12 @@ panel.repoList=()=>{
   if(availability==="individual_report")detail.append(small("來源範圍　目前只有個別任務回報，尚無持續更新的逐項任務帳本。"));
   if(availability==="plan_only")detail.append(small("來源範圍　目前只有逐項計畫，沒有可核對的執行回報。"));
   if(availability==="summary_only")detail.append(small("來源範圍　目前只有交付摘要，尚無逐項任務代號。"));
-  detail.append(div("spread",small(r.repo),pill(handoffLabels[k],handoffColor(k))),
+  detail.append(div("spread",small(r.repo),repoPage==="pr"?div("row",...prLabels(r).map(name=>pill(name,prLabelColor(name)))):pill(handoffLabels[k],handoffColor(k))),
     node(r.title.length>80?"p":"h2",r.title),node("code",r.code+(r.versions>1?" · "+r.versions+" 版稿件":"")));
+  if(repoPage==="pr"){
+    detail.append(small("GitHub 狀態 · "+(r.pr_state||"未知")+" · 檢查 "+(r.checks||"未知")+" · 合併狀態 "+(r.mergeable||"未知")),
+      small("PR 資料時間 · "+(prReadDate(r)?date(prReadDate(r)):"未知")));
+  }
   if(k==="last")detail.append(div("note",(r.offline?"來源離線":"已過期或時間無法核對")+" · 原為"+
     priorLabel(r)));
   if(names[r.provider]||r.attempt)detail.append(small((names[r.provider]||"未知平台")+" · 嘗試 "+taskAttemptValue(r)));
