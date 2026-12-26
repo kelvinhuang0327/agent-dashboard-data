@@ -20,6 +20,13 @@ if not __package__:
 TOOL = Path(__file__).resolve()
 MARKER = "desk_report_hook.py run"
 MAX_LOG = 32 * 1024
+MAX_EVENT = 1_000_000
+
+
+def _tool(board: Path) -> Path:
+    """Prefer the copy in the board folder: version folders are removed by later updates."""
+    launcher = board / TOOL.name
+    return launcher if launcher.is_file() else TOOL
 
 
 def _state(config: Path) -> Path:
@@ -61,57 +68,61 @@ def _claude_update(before: bytes, slot: str, owner: str, board: Path) -> bytes:
         raise ValueError("Claude Stop hooks must be an array")
     if any(MARKER in str(h.get("command", "")) for group in stops if isinstance(group, dict) for h in group.get("hooks", []) if isinstance(h, dict)):
         return before
-    command = [sys.executable, str(TOOL), "run", "claude", "--slot", slot, "--owner", owner, "--board", str(board)]
-    stops.append({"hooks": [{"type": "command", "command": shlex.join(command)}]})
+    command = [sys.executable, str(_tool(board)), "run", "claude", "--slot", slot, "--owner", owner, "--board", str(board)]
+    stops.append({"hooks": [{"type": "command", "command": shlex.join(command), "timeout": 30}]})
     return (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode()
+
+
+def _is_hook(value: object) -> bool:
+    return isinstance(value, str) and Path(value).name == TOOL.name
+
+
+def _set_notify(text: str, value: list[str] | None) -> str:
+    """Replace only the top-level notify array; every other line stays as it was."""
+    expected = {k: v for k, v in tomllib.loads(text).items() if k != "notify"}
+    line = None if value is None else "notify = " + json.dumps(value, ensure_ascii=False)
+    output: list[str] = []
+    found = in_table = inside = quoted = escaped = False
+    depth = 0
+    for row in text.splitlines(keepends=True):
+        if not inside:
+            in_table = in_table or bool(re.match(r"\s*\[", row))
+            if found or in_table or not re.match(r"\s*notify\s*=", row):
+                output.append(row)
+                continue
+            found = inside = True
+            if line is not None:
+                output.append(line + ("\n" if row.endswith("\n") else ""))
+        for char in row:
+            if escaped:
+                escaped = False
+            elif quoted and char == "\\":
+                escaped = True
+            elif char == '"':
+                quoted = not quoted
+            elif not quoted and char == "[":
+                depth += 1
+            elif not quoted and char == "]":
+                depth -= 1
+        inside = depth > 0 or quoted
+    if not found and line is not None:
+        output.insert(0, line + "\n")
+    result = "".join(output)
+    if tomllib.loads(result) != (expected if value is None else {**expected, "notify": value}):
+        raise ValueError("notify could not be changed on its own; refusing to change config")
+    return result
 
 
 def _codex_update(before: bytes, slot: str, owner: str, board: Path) -> bytes:
     text = before.decode("utf-8")
-    parsed = tomllib.loads(text)
-    existing = parsed.get("notify")
+    existing = tomllib.loads(text).get("notify")
     if existing is not None and (not isinstance(existing, list) or not existing or any(not isinstance(x, str) for x in existing)):
         raise ValueError("Codex notify must be a non-empty string array")
-    if existing and MARKER in " ".join(existing):
+    if existing and TOOL.name in " ".join(existing):
         return before
     previous = json.dumps(existing or [], separators=(",", ":"))
-    command = [sys.executable, str(TOOL), "run", "codex", "--slot", slot, "--owner", owner, "--board", str(board), "--previous-notify", previous]
-    line = "notify = " + json.dumps(command, ensure_ascii=False)
-    lines = text.splitlines(keepends=True)
-    output: list[str] = []
-    replaced = False
-    skip_array = False
-    depth = 0
-    quoted = False
-    escaped = False
-    for row in lines:
-        if not replaced and re.match(r"^\s*notify\s*=", row):
-            output.append(line + ("\n" if row.endswith("\n") else ""))
-            replaced = True
-            skip_array = True
-        elif skip_array:
-            pass
-        else:
-            output.append(row)
-        if skip_array:
-            for char in row:
-                if escaped:
-                    escaped = False
-                elif quoted and char == "\\":
-                    escaped = True
-                elif char == '"':
-                    quoted = not quoted
-                elif not quoted and char == "[":
-                    depth += 1
-                elif not quoted and char == "]":
-                    depth -= 1
-            if depth <= 0 and not quoted:
-                skip_array = False
-    if not replaced:
-        output.insert(0, line + "\n")
-    result = "".join(output).encode()
-    tomllib.loads(result.decode())
-    return result
+    command = [sys.executable, str(_tool(board)), "run", "codex", "--slot", slot, "--owner", owner, "--board", str(board), "--previous-notify", previous]
+    return _set_notify(text, command).encode()
 
 
 def install(provider: str, config: Path, board: Path, slot: str, owner: str, apply: bool) -> str:
@@ -129,6 +140,8 @@ def install(provider: str, config: Path, board: Path, slot: str, owner: str, app
     if not apply:
         return f"would update {config} and create a backup"
     backup = _backup(config, old if config.exists() else None)
+    if (config.read_bytes() if config.exists() else b"") != old:
+        raise ValueError("config changed during installation; nothing was written, run it again")
     _atomic(config, new, mode)
     state = {
         "provider": provider,
@@ -192,23 +205,15 @@ def uninstall(provider: str, config: Path, apply: bool) -> str:
                     obj.pop("hooks", None)
             _atomic(config, (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode(), mode)
         else:
-            parsed = tomllib.loads(current.decode("utf-8"))
-            live = parsed.get("notify")
-            previous = tomllib.loads(original.decode("utf-8")).get("notify", []) if original.strip() and original != b"D23E-ABSENT\n" else []
-            if not isinstance(live, list) or not any(MARKER in item for item in live if isinstance(item, str)):
-                raise ValueError("installed notify wrapper is missing; refusing to change config")
-            restored = list(previous) + [item for item in live if not (isinstance(item, str) and MARKER in item)]
-            lines = current.decode("utf-8").splitlines(keepends=True)
-            out = []
-            replaced = False
-            for row in lines:
-                if row.lstrip().startswith("notify") and "=" in row and not replaced:
-                    if restored:
-                        out.append("notify = " + json.dumps(restored, ensure_ascii=False) + ("\n" if row.endswith("\n") else ""))
-                    replaced = True
-                else:
-                    out.append(row)
-            _atomic(config, "".join(out).encode(), mode)
+            text = current.decode("utf-8")
+            live = tomllib.loads(text).get("notify") or []
+            if not any(_is_hook(item) for item in live):
+                if TOOL.name in json.dumps(live):
+                    raise ValueError("another notify command wraps the hook; refusing to change config")
+                state_path.unlink()
+                return "hook was already gone; config unchanged"
+            previous = json.loads(live[live.index("--previous-notify") + 1]) if "--previous-notify" in live else []
+            _atomic(config, _set_notify(text, previous or None).encode(), mode)
     state_path.unlink()
     return f"restored {backup}"
 
@@ -240,7 +245,7 @@ def run(provider: str, slot: str, owner: str, board: Path, event_arg: str | None
             event = json.loads(event_arg or "{}")
             message = event.get("last-assistant-message") if isinstance(event, dict) and event.get("type") == "agent-turn-complete" else None
         else:
-            event = json.loads(sys.stdin.read(65537))
+            event = json.loads(sys.stdin.read(MAX_EVENT))
             message = event.get("last_assistant_message") if isinstance(event, dict) else None
         if not isinstance(message, str):
             return 0
@@ -304,7 +309,7 @@ def main() -> int:
         else:
             state = json.loads(state_path.read_text())
             matches = state.get("provider") == args.provider and state.get("slot") == args.slot and state.get("owner") == args.owner and state.get("board") == str(args.board)
-            contains = MARKER in args.config.read_text(encoding="utf-8")
+            contains = str(_tool(args.board)) in args.config.read_text(encoding="utf-8")
             print("installed" if matches and contains else "changed or mismatched")
         return 0
     if args.action == "install":

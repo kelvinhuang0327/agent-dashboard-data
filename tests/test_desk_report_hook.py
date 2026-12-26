@@ -190,3 +190,91 @@ def test_runtime_failure_logs_only_time_slot_and_field(tmp_path: Path) -> None:
     assert "slot=claude1 field=SUMMARY" in log
     assert "/Users" not in log and "secret.txt" not in log
     assert (board / "report-errors.log").stat().st_mode & 0o777 == 0o600
+
+
+def codex_config(tmp_path: Path) -> Path:
+    config = tmp_path / "config.toml"
+    config.write_text('model = "gpt-x"\nnotify = ["/bin/echo", "ok"]\n\n[tool]\nnotify = ["not", "ours"]\n')
+    hook.install("codex", config, tmp_path / "board", "codex", "owner", True)
+    return config
+
+
+def test_codex_uninstall_after_other_setting_changes_restores_only_notify(tmp_path: Path) -> None:
+    config = codex_config(tmp_path)
+    changed = config.read_text().replace('"gpt-x"', '"gpt-y"') + 'later = 1\n'
+    live = tomllib_load(changed)["notify"]
+    # The Codex app may rewrite the array over several lines.
+    line = next(row for row in changed.splitlines() if row.startswith("notify"))
+    config.write_text(changed.replace(line, "notify = [\n" + "".join(f"  {json.dumps(x)},\n" for x in live) + "]", 1))
+    hook.uninstall("codex", config, True)
+    assert config.read_text() == 'model = "gpt-y"\nnotify = ["/bin/echo", "ok"]\n\n[tool]\nnotify = ["not", "ours"]\nlater = 1\n'
+    assert not hook._state(config).exists()
+
+
+def test_codex_uninstall_leaves_a_replaced_or_wrapped_notify_alone(tmp_path: Path) -> None:
+    config = codex_config(tmp_path)
+    ours = tomllib_load(config.read_text())["notify"]
+    config.write_text("notify = " + json.dumps(["/bin/other", "--previous-notify", json.dumps(ours)]) + "\n")
+    before = config.read_bytes()
+    with pytest.raises(ValueError, match="wraps"):
+        hook.uninstall("codex", config, True)
+    assert hook.install("codex", config, tmp_path / "board", "codex", "owner", True) == "already installed; no changes"
+    assert config.read_bytes() == before
+    config.write_text('notify = ["/bin/other"]\n')
+    assert "already gone" in hook.uninstall("codex", config, True)
+    assert config.read_text() == 'notify = ["/bin/other"]\n'
+
+
+def test_settings_changed_during_installation_are_not_overwritten(tmp_path: Path, monkeypatch) -> None:
+    config = tmp_path / "settings.json"
+    config.write_text("{}\n")
+    backup = hook._backup
+
+    def change(path, before):
+        path.write_text('{"new": 1}\n')
+        return backup(path, before)
+
+    monkeypatch.setattr(hook, "_backup", change)
+    with pytest.raises(ValueError, match="changed during"):
+        hook.install("claude", config, tmp_path / "board", "claude1", "owner", True)
+    assert config.read_text() == '{"new": 1}\n'
+
+
+def launcher_board(tmp_path: Path) -> Path:
+    board = tmp_path / "board"
+    board.mkdir(mode=0o700)
+    source = Path(hook.__file__).with_name("desk_report_launcher.py")
+    (board / "desk_report_hook.py").write_bytes(source.read_bytes())
+    return board
+
+
+def test_settings_use_the_board_copy_which_follows_the_current_version(tmp_path: Path) -> None:
+    board = launcher_board(tmp_path)
+    config = tmp_path / "settings.json"
+    hook.install("claude", config, board, "claude1", "owner", True)
+    command = json.loads(config.read_text())["hooks"]["Stop"][0]["hooks"][0]["command"]
+    assert str(board / "desk_report_hook.py") in command and str(Path(hook.__file__)) not in command
+    releases = tmp_path / "releases"
+    releases.mkdir()
+    event = json.dumps({"last_assistant_message": standard("claude", "Report through the board copy.")})
+    for commit in ("a" * 40, "b" * 40):
+        for old in releases.iterdir():
+            old.unlink()
+        (releases / f"board-{commit[:12]}").symlink_to(Path(hook.__file__).resolve().parents[1])
+        (board / "board-install.json").write_text(json.dumps({"releases": str(releases), "current": commit}))
+        for file in (board / "claude1-exports").glob("*.json"):
+            file.unlink()
+        result = subprocess.run(command, shell=True, input=event, text=True, capture_output=True, check=False)
+        assert (result.returncode, result.stderr) == (0, "")
+        assert len(list((board / "claude1-exports").glob("*.json"))) == 1
+
+
+def test_existing_codex_notify_still_runs_when_the_board_is_missing(tmp_path: Path) -> None:
+    board = launcher_board(tmp_path)
+    seen = tmp_path / "seen"
+    previous = json.dumps(["/bin/sh", "-c", f'printf %s "$1" > {seen}', "x"])
+    event = '{"type": "agent-turn-complete"}'
+    result = subprocess.run([sys.executable, str(board / "desk_report_hook.py"), "run", "codex", "--slot", "codex", "--owner",
+                             "owner", "--board", str(board), "--previous-notify", previous, event],
+                            text=True, capture_output=True, check=False)
+    assert (result.returncode, result.stderr, seen.read_text()) == (0, "", event)

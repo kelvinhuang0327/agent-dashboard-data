@@ -29,6 +29,9 @@ APP = "任務看板.app"
 PREVIOUS_APP = "任務看板（前一版）.app"
 COMMAND = "更新看板.command"
 TOOL = "install_board.py"
+# Settings start the report hook from the board folder, because version folders come and go.
+HOOK = "desk_report_hook.py"
+LAUNCHER = "desk_report_launcher.py"
 STATE = "board-install.json"
 LOCK = ".update.lock"
 BACKUPS = "backups"
@@ -351,6 +354,9 @@ def install(board: Path, repo: Path, releases: Path, source: Path, extras: list[
             _point_to(app, board)
             os.rename(app, fresh / APP)
             _write(fresh / TOOL, Path(__file__).read_bytes())
+            launcher = release / "tools" / LAUNCHER
+            if launcher.is_file():
+                _write(fresh / HOOK, launcher.read_bytes())
             _write(fresh / COMMAND, _command(python, board), 0o700)
             _write(fresh / STATE, _dump({
                 "format": 1, "repo": str(repo), "releases": str(releases), "ref": ref, "python": python,
@@ -425,9 +431,10 @@ def update(board: Path) -> dict[str, Any]:
                     state["current"] = commit
                     if created:
                         state["created"] = [*state["created"], commit]
-                    newer = release / "tools" / TOOL
-                    if newer.is_file():
-                        files[TOOL] = newer.read_bytes()
+                    for source, name in ((TOOL, TOOL), (LAUNCHER, HOOK)):
+                        newer = release / "tools" / source
+                        if newer.is_file():
+                            files[name] = newer.read_bytes()
                     files[COMMAND] = _command(python, board)
                     files[STATE] = _dump(state)
                 _swap(board, work, app, files)

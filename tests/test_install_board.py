@@ -143,6 +143,18 @@ class InstallBoardTests(unittest.TestCase):
         self.assertEqual(tree(self.source), before)
         self.assert_no_leftovers()
 
+    def test_report_hook_copy_follows_install_and_update(self):
+        launcher = self.origin / "tools" / board_tool.LAUNCHER
+        launcher.write_text("one")
+        self.commit("launcher")
+        self.install()
+        copy = self.board / board_tool.HOOK
+        self.assertEqual((copy.read_text(), copy.stat().st_mode & 0o777), ("one", 0o600))
+        launcher.write_text("two")
+        self.commit("newer launcher")
+        self.update()
+        self.assertEqual(copy.read_text(), "two")
+
     def test_install_refuses_unsafe_input_and_leaves_nothing_behind(self):
         cases = {"existing": lambda: self.board.mkdir(),
                  "broad": lambda: self.private("tasks.json", [ROW], mode=0o644),
@@ -258,15 +270,18 @@ class InstallBoardTests(unittest.TestCase):
         app = self.root / "Silent.app"
         (app / "Contents" / "MacOS").mkdir(parents=True)
         (app / "Contents" / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Desk"}))
-        program, pid = app / "Contents" / "MacOS" / "Desk", self.root / "pid"
-        program.write_text(f"#!/bin/sh\necho $$ > '{pid}'\nexec sleep 60\n")
+        program = app / "Contents" / "MacOS" / "Desk"
+        program.write_text("#!/bin/sh\nexec sleep 60\n")
         program.chmod(0o755)
         home = self.root / "check"
         home.mkdir()
-        with self.assertRaises(BoardError):
-            board_tool.check_launch(app, home, 1.0)
-        with self.assertRaises(ProcessLookupError):
-            os.kill(int(pid.read_text()), 0)
+        # Ask the process itself: a busy computer may stop the App before it can write a file.
+        started, real = [], subprocess.Popen
+        with patch.object(subprocess, "Popen", side_effect=lambda *a, **k: started.append(real(*a, **k)) or started[-1]):
+            with self.assertRaisesRegex(BoardError, "沒有讀到資料"):
+                board_tool.check_launch(app, home, 1.0)
+        self.assertEqual(len(started), 1)
+        self.assertIsNotNone(started[0].returncode)
 
     def test_command_file_and_messages(self):
         self.install()

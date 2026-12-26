@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import os
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -286,3 +287,42 @@ def test_script_entry_point_forwards_a_standard_report(tmp_path: Path, mode: str
 def test_repeated_field_is_named(tmp_path: Path) -> None:
     message = standard("codex").replace("ATTEMPT: 1\n", "ATTEMPT: 1\nATTEMPT: 2\n")
     assert send(tmp_path, "codex", message) == (2, "ATTEMPT: field repeated")
+
+
+def bare(message: str) -> str:
+    return "Done.\n\n" + message.removeprefix("```text\n").removesuffix("\n```")
+
+
+@pytest.mark.parametrize("slot", list(SLOTS))
+def test_report_without_a_fence_still_reaches_the_entry(tmp_path: Path, slot: str) -> None:
+    root = tmp_path.resolve()
+    assert send(root, slot, bare(standard(slot))) == (0, None)
+    assert len(exports(root, slot)) == 1
+    assert parse_message(bare(standard(slot)) + "\n\n" + standard(slot)) == (None, True)
+
+
+@pytest.mark.parametrize("fence", ["```markdown\n", "```json\n", "  ```\n"])
+def test_quoted_example_is_not_a_report(fence: str) -> None:
+    quoted = "Example:\n\n" + fence + standard("codex").removeprefix("```text\n").removesuffix("```") + "```\n"
+    assert parse_message(quoted) == (None, False)
+
+
+def test_started_report_that_cannot_be_read_is_named() -> None:
+    env = {"DESK_SLOT": "codex", "DESK_REPO_OWNER": "owner", "DESK_EXPORT_DIR": "/tmp/codex-exports"}
+    broken = bare(standard("codex")).replace("\nSUMMARY:", "\n\nSUMMARY:")
+    assert forward(broken, env) == (2, "report block: unreadable")
+    assert parse_message(broken.replace("task_id: d22a-codex", "task_id: <task code>")) == (None, False)
+
+
+@pytest.mark.parametrize("slot", ["codex", "claude1"])
+def test_guessed_future_time_becomes_the_receive_time(tmp_path: Path, slot: str) -> None:
+    root = tmp_path.resolve()
+    before = datetime.now(UTC).replace(microsecond=0)
+    future = (before + timedelta(minutes=40)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    assert send(root, slot, standard(slot, OBSERVED_AT=future)) == (0, None)
+    text = json.dumps(exports(root, slot))
+    times = [datetime.fromisoformat(t.replace("Z", "+00:00")) for t in re.findall(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", text)]
+    assert future not in text and times and all(before <= t <= datetime.now(UTC) for t in times)
+    past = "2026-12-01T10:00:00Z"
+    assert send(root, slot, standard(slot, task_id="earlier", OBSERVED_AT=past)) == (0, None)
+    assert past in json.dumps(exports(root, slot))
