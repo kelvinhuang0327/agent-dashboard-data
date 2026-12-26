@@ -197,6 +197,6 @@ test("a task row displays status, freshness, missing evidence and decision toget
   ui.linkModel({associationState:()=>({state:"linked"})});
   ui.go("tasks");
   const labels=all(ui.list()[0]).map(el=>el.textContent);
-  for(const label of ["最後已知 · 原為阻塞","來源離線","缺少來源或驗收證據","關聯裁定"])
-    assert.ok(labels.includes(label),label);
+  for(const label of ["主狀態 · 最後已知 · 原為阻塞","來源離線","缺少來源或驗收證據","裁定 · 關聯裁定"])
+    assert.ok(labels.some(value=>value.includes(label)),label);
 });

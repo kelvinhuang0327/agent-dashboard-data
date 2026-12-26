@@ -28,7 +28,9 @@ function setup() {
     {repo:'Example',code:'MISSING',attempt:1,title:'缺欄位',kind:'task'}];
   const decisions=[{id:'D1',repo:'Example',question:'需要裁定',version:'v1',status:'pending',owner_action_required:true,options:[],depends_on:[],evidence:[]}];
   const intake={codex:{last_success_at:'2026-12-21T01:00:00Z',loaded:0,skipped:2},claude:{last_success_at:'2026-12-22T01:00:00Z',loaded:1,skipped:0}};
-  ctx.fixture={sha256:'a'.repeat(64),snapshot:{updated_at:'2026-12-20T00:00:00Z',stale_at:'2099-01-01T00:00:00Z',decisions,ledgers:[],reports:{tasks:{},sources:{}},task_feed:{rows,repos:['Example'],intake}},private:{handoffs:{rows:['codex','claude','gemini','dot'].map((provider,i)=>({provider,observed:'2026-12-22T00:00:00Z',state:'reported',code:'T'+i,title:'匯入任務 '+i}))}}};
+  ctx.fixture={sha256:'a'.repeat(64),snapshot:{updated_at:'2026-12-20T00:00:00Z',stale_at:'2099-01-01T00:00:00Z',decisions,ledgers:[],reports:{tasks:{},sources:{}},task_feed:{rows,repos:['Example'],intake}},private:{source_intake:{codex:{last_success_at:'2026-12-21T01:00:00Z',skipped:2,reasons:[]},
+    claude:{last_success_at:'2026-12-22T01:00:00Z',skipped:0,reasons:[]}},
+    handoffs:{rows:['codex','claude','gemini','dot'].map((provider,i)=>({provider,observed:'2026-12-22T00:00:00Z',state:'reported',code:'T'+i,title:'匯入任務 '+i}))}}};
   vm.runInContext('packet=fixture; data=packet.snapshot',ctx);
   return {ctx,ids,rows};
 }
@@ -44,7 +46,7 @@ test('sources use imported row status and per-provider intake values',()=>{
 });
 test('home owner action lists tasks and decisions with matching count',()=>{
   const {ctx,ids}=setup(); vm.runInContext('tab="home"; draw()',ctx);
-  const output=flat(ids.extra); assert.match(output,/待本人處理 · 2 筆/); assert.match(output,/任務一/); const owner=ids.extra.children.find(e=>flat(e).includes('待本人處理 · 2 筆')); assert.match(flat(owner),/需要裁定/); assert.match(flat(owner),/裁定需要 Owner/);
+  const output=flat(ids.extra); assert.match(output,/待本人處理 · 2 筆/); assert.match(output,/任務一/); const owner=ids.extra.children.find(e=>flat(e).includes('待本人處理 · 2 筆')); assert.match(flat(owner),/需要裁定/); assert.match(flat(owner),/裁定需要本人/);
 });
 
 test('four imported platform reports remain distinguishable on sources',()=>{

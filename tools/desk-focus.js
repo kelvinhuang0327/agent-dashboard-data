@@ -103,7 +103,9 @@
     if (!row || typeof row !== "object" || Array.isArray(row)) {
       throw new TypeError("DeskFocus.partition expects task row objects");
     }
-    const source = attention.classify(row, nowMs);
+    const sourceRow = row.reason_flags?.offline === true && row.offline !== true
+      ? { ...row, offline: true } : row;
+    const source = attention.classify(sourceRow, nowMs);
     const ownerAction = explicitOwnerAction(row);
     const originalReasons = Array.isArray(source.reasons) ? source.reasons : [];
     const reasons = originalReasons.filter(code => code !== "owner_action_required" || ownerAction);
