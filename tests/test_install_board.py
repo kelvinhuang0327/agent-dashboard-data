@@ -270,15 +270,18 @@ class InstallBoardTests(unittest.TestCase):
         app = self.root / "Silent.app"
         (app / "Contents" / "MacOS").mkdir(parents=True)
         (app / "Contents" / "Info.plist").write_bytes(plistlib.dumps({"CFBundleExecutable": "Desk"}))
-        program, pid = app / "Contents" / "MacOS" / "Desk", self.root / "pid"
-        program.write_text(f"#!/bin/sh\necho $$ > '{pid}'\nexec sleep 60\n")
+        program = app / "Contents" / "MacOS" / "Desk"
+        program.write_text("#!/bin/sh\nexec sleep 60\n")
         program.chmod(0o755)
         home = self.root / "check"
         home.mkdir()
-        with self.assertRaises(BoardError):
-            board_tool.check_launch(app, home, 1.0)
-        with self.assertRaises(ProcessLookupError):
-            os.kill(int(pid.read_text()), 0)
+        # Ask the process itself: a busy computer may stop the App before it can write a file.
+        started, real = [], subprocess.Popen
+        with patch.object(subprocess, "Popen", side_effect=lambda *a, **k: started.append(real(*a, **k)) or started[-1]):
+            with self.assertRaisesRegex(BoardError, "沒有讀到資料"):
+                board_tool.check_launch(app, home, 1.0)
+        self.assertEqual(len(started), 1)
+        self.assertIsNotNone(started[0].returncode)
 
     def test_command_file_and_messages(self):
         self.install()
