@@ -185,6 +185,29 @@ def test_successor_replaces_the_old_action_and_inherits_the_issuer(board):
     assert rows['chain']['inherited'] is False
 
 
+@pytest.mark.parametrize('what', ['heir', 'merged', 'done'])
+def test_prompt_whose_previous_attempt_moved_on_asks_to_check_first(board, what):
+    board.run('base', 'COMPLETED' if what == 'done' else 'PARTIAL', at='2026-01-03T01:00:00+00:00',
+              finished='2026-01-03T11:00:00+00:00', owner={'branch': 'v2/base'})
+    board.claim('NEXT', at='2026-01-03T09:00:00+00:00')
+    board.draft('NEXT', 'base-c2 --continue-of base')
+    if what == 'heir':
+        board.run('base-other', progress=60, at='2026-01-03T10:00:00+00:00', owner={'continued_from': 'base'})
+    if what == 'merged':
+        board.merged('Merge pull request #5 from someone/v2/base')
+    row = board.row('NEXT')
+    assert (row['state'], row['start'], row['parent'], row['stale']) == ('unstarted', 'base-c2', 'base', True)
+    assert {'heir': 'base-other', 'merged': 'PR #5', 'done': '前一棒已完成'}[what] in row['action']
+
+
+def test_prompt_written_after_the_previous_attempt_ended_is_ready(board):
+    board.run('base', 'COMPLETED', at='2026-01-03T01:00:00+00:00', finished='2026-01-03T02:00:00+00:00')
+    board.claim('NEXT', at='2026-01-03T09:00:00+00:00')
+    board.draft('NEXT', 'base-c2 --continue-of base')
+    row = board.row('NEXT')
+    assert row['action'] == '貼到新對話開工。' and row['stale'] is False
+
+
 def test_continuation_loop_does_not_hang(board):
     board.run('a', progress=60, owner={'continued_from': 'b'})
     board.run('b', progress=60, owner={'continued_from': 'a'})

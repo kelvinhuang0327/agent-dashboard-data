@@ -12,7 +12,7 @@ const groupOf=r=>r.state==="unstarted"?"ready":r.state==="running"?"running":
 const groups={owner:"需要你處理",ready:"可以開工",running:"進行中",waiting:"停住 · 沒人接",ended:"已結束"};
 const empty={owner:"目前沒有需要你處理的任務。",ready:"目前沒有等著開工的任務。",running:"目前沒有進行中的任務。",
   waiting:"目前沒有停住的任務。",ended:"最近沒有結束的任務。",notices:"目前沒有規劃公告。"};
-let view="owner", issuer="", text="", selected="";
+let view="owner", issuer="", text="", selected="", notice="", listed="", shown={};
 const feed=()=>packet?.private?.task_queue;
 const keyOf=r=>r.run||r.code;
 const when=value=>value?date(value):"未記錄";
@@ -39,9 +39,17 @@ function openRow(code){
   $("message").textContent="";
   view=groupOf(row);issuer="";text="";selected=keyOf(row);draw();
 }
+// A refresh keeps the detail that is being read, unless its own record changed.
+function keep(key){
+  const box=$("detail"), same=shown.key===key&&shown.first&&box.children[0]===shown.first;
+  if(!same)shown={key};
+  return same;
+}
+const drawn=()=>{shown.first=$("detail").children[0]};
 function detail(r){
   const box=$("detail");
-  if(!r){box.replaceChildren(small("選擇一筆任務查看內容與下一步。"));return}
+  if(keep(r?JSON.stringify(r):""))return;
+  if(!r){box.replaceChildren(small("選擇一筆任務查看內容與下一步。"));drawn();return}
   const next=div("subbox stack",node("strong","下一步"+(actors[r.who]?" · "+actors[r.who]:"")),
     node("p",r.action||"沒有待辦動作。"));
   const source=div("subbox stack",
@@ -65,16 +73,20 @@ function detail(r){
     },"main"),note]:[])),more("完整稿 · "+r.content.length+" 字",node("pre",r.content)));
   }
   if(r.draft)items.push(small("稿子檔案　"+r.draft));
-  box.replaceChildren(...items);
+  box.replaceChildren(...items);drawn();
 }
 function noticeView(list,q){
   const rows=q.notices?.rows||[];
+  const keyFor=n=>JSON.stringify([n.title,n.body]);
   const show=(n,b)=>{for(const x of list.querySelectorAll(".selected"))x.classList.remove("selected");
-    b?.classList.add("selected");$("detail").replaceChildren(node("h2",n.title),node("pre",n.body))};
+    b.classList.add("selected");notice=n.title;
+    if(!keep(keyFor(n))){$("detail").replaceChildren(node("h2",n.title),node("pre",n.body));drawn()}};
+  let open=null;
   list.replaceChildren(...rows.filter(n=>!text.trim()||(n.title+" "+n.body).toLowerCase().includes(text.trim().toLowerCase()))
-    .map(n=>{const b=button("",()=>show(n,b),"item");b.append(node("strong",n.title));return b}));
+    .map(n=>{const b=button("",()=>show(n,b),"item");b.append(node("strong",n.title));if(n.title===notice)open=[n,b];return b}));
   if(!list.children.length)list.append(div("pad",small(empty.notices)));
-  $("detail").replaceChildren(small("公告來自 "+(q.notices?.file||"共用清單")+"，選擇一則查看全文。"));
+  if(open)return show(...open);
+  if(!keep("notices")){$("detail").replaceChildren(small("公告來自 "+(q.notices?.file||"共用清單")+"，選擇一則查看全文。"));drawn()}
 }
 function rowsView(list,rows){
   const buttons=rows.map(r=>{
@@ -94,7 +106,8 @@ function rowsView(list,rows){
 function page(){
   const q=feed(), bar=$("filters"), list=$("list");
   const active=document.activeElement, focused=active?.id==="queue-search", at=focused?active.selectionStart:0;
-  const scroll=[list.scrollTop,$("detail").scrollTop];
+  const place=JSON.stringify([view,issuer,text]), scroll=place===listed?list.scrollTop:0;
+  listed=place;
   $("work").hidden=!q||Boolean(q.error);
   if(!q||q.error){
     $("counts").append(div("box pad",node("p",q?.error||"這個看板沒有設定共用清單來源。")));return;
@@ -116,13 +129,13 @@ function page(){
   const search=node("input");search.type="search";search.id="queue-search";search.value=text;
   search.placeholder="搜尋題號、內容或下一步";search.setAttribute("aria-label","搜尋共用清單");
   search.oninput=()=>{text=search.value;draw()};
-  const notices=button("規劃公告 "+(q.notices?.rows?.length||0),()=>{view=view==="notices"?"owner":"notices";selected="";draw()},
+  const notices=button("規劃公告 "+(q.notices?.rows?.length||0),()=>{view=view==="notices"?"owner":"notices";selected="";notice="";draw()},
     view==="notices"?"active":"");
   bar.replaceChildren(pick,search,notices,
     ...(issuer||text?[button("清除篩選",()=>{issuer="";text="";draw()})]:[]));
   if(view==="notices")noticeView(list,q);
   else rowsView(list,visible.filter(r=>groupOf(r)===view));
-  [list.scrollTop,$("detail").scrollTop]=scroll;
+  list.scrollTop=scroll;
   if(focused){search.focus();search.setSelectionRange(at,at)}
 }
 panel.pages={...panel.pages,[TAB]:page};

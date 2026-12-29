@@ -18,6 +18,7 @@ from .desk_run_guards import CACHE as RUNS_CACHE
 from .desk_run_guards import CONFIG, LOCKS, private_json, timestamp
 
 CACHE = 'task-queue-cache.json'
+CACHE_FORMAT = 2
 CLAIMS = 'planner-claims'
 LOOKBACK_DAYS = 7
 QUIET = timedelta(hours=2)
@@ -25,6 +26,7 @@ MAX_DRAFT, MAX_CLAIM, MAX_NOTICE = 200_000, 200_000, 2_000_000
 NOTICES = 30
 PLATFORMS = {'codex': 'Codex', 'claude': 'Claude', 'antigravity': 'Antigravity', 'gemini': 'Gemini'}
 START = re.compile(r'^msa_start +(?!--)([A-Za-z0-9._-]+)', re.M)
+PARENT = re.compile(r'^msa_start +(?!--).*?--continue-of[ =]+([A-Za-z0-9._-]+)', re.M)
 MERGE = re.compile(r'^Merge pull request #(\d+) from [^/\s]+/(\S+)')
 
 
@@ -56,8 +58,9 @@ def _draft(text):
         if re.fullmatch(r'#*\s*為什麼要做[:：]?', line):  # noqa: RUF001
             why = next((item for item in lines[index + 1:] if item), '').lstrip('- ')
             break
-    found = START.search(text)
-    return {'title': _text(title, 200), 'why': _text(why, 600), 'start': found[1] if found else ''}
+    found, parent = START.search(text), PARENT.search(text)
+    return {'title': _text(title, 200), 'why': _text(why, 600), 'start': found[1] if found else '',
+            'parent': parent[1] if parent else ''}
 
 
 def _drafts(root, since, old, warnings):
@@ -86,7 +89,7 @@ def _drafts(root, since, old, warnings):
             files[key] = entry
             code = file.stem.lower()
             if code not in latest or latest[code]['at'] < at:
-                latest[code] = {'file': key, 'at': at, **{k: entry[k] for k in ('title', 'why', 'start')}}
+                latest[code] = {'file': key, 'at': at, **{k: entry[k] for k in ('title', 'why', 'start', 'parent')}}
     return files, latest
 
 
@@ -231,6 +234,9 @@ def _judge(row, run, successor, merged_branch, merged_numbers, closed, last, now
         if not row['active']:
             return 'withdrawn', '', ''
         if row['start']:
+            if row['overtaken']:
+                row['stale'] = True
+                return 'unstarted', 'owner', f"{row['overtaken']}先向出題者確認還需不需要這份稿。"
             return 'unstarted', 'owner', '貼到新對話開工。'
         return ('withdrawn', '', '稿子沒有開工指令，可能已作廢。') if row['draft'] else (
             'claimed', 'planner', '等出題者交稿。')
@@ -286,7 +292,8 @@ def load_if_present(folder, now=None, pull_requests=()):
     since = now - timedelta(days=LOOKBACK_DAYS)
     try:
         cache = private_json(folder / CACHE)
-        cache = cache if isinstance(cache, dict) and cache.get('root') == str(root) else {}
+        cache = cache if isinstance(cache, dict) and cache.get('root') == str(root) \
+            and cache.get('format') == CACHE_FORMAT else {}
     except (OSError, ValueError):
         cache = {}
     warnings = Counter()
@@ -296,7 +303,7 @@ def load_if_present(folder, now=None, pull_requests=()):
     claim_files, claims = _claims(root, since, known if isinstance(known, dict) else {}, warnings)
     runs = _runs(folder, warnings)
     merges = _merges(root, cache.get('merges'))
-    fresh = {'format': 1, 'root': str(root), 'drafts': files, 'claims': claim_files, 'merges': merges}
+    fresh = {'format': CACHE_FORMAT, 'root': str(root), 'drafts': files, 'claims': claim_files, 'merges': merges}
     if fresh != cache:
         _save(folder, fresh)
 
@@ -335,7 +342,7 @@ def load_if_present(folder, now=None, pull_requests=()):
             'title': (draft or {}).get('title') or claim['topic'] or claim['goal'],
             'topic': claim['topic'], 'why': (draft or {}).get('why', ''), 'goal': claim['goal'],
             'start': (draft or {}).get('start', ''), 'draft': (draft or {}).get('file', ''),
-            'active': claim['active'],
+            'active': claim['active'], 'continues': (draft or {}).get('parent', ''),
             'also': sorted(set((previous or {}).get('also', [])) | ({previous['code']} if previous else set()))}
         used[key] = code
     starts = {draft['start']: (name, draft) for name, draft in drafts.items() if draft['start']}
@@ -346,7 +353,7 @@ def load_if_present(folder, now=None, pull_requests=()):
         rows[code] = {'code': name.upper() or code, 'issuer': '未記錄', 'issued': None,
                       'title': (draft or {}).get('title') or _text(run['owner'].get('goal'), 200) or code,
                       'topic': '', 'why': (draft or {}).get('why', ''), 'goal': _text(run['owner'].get('goal'), 200),
-                      'start': code, 'draft': (draft or {}).get('file', ''), 'active': True, 'also': []}
+                      'start': code, 'draft': (draft or {}).get('file', ''), 'active': True, 'continues': '', 'also': []}
         used[code] = code
 
     def ancestor(code):
@@ -360,6 +367,30 @@ def load_if_present(folder, now=None, pull_requests=()):
             if code in rows and rows[code]['issued'] is not None:
                 return rows[code]
         return None
+
+    def merge_of(code):
+        run = runs[code]
+        found = branches.get(run['owner'].get('branch')) if isinstance(run['owner'].get('branch'), str) else None
+        # An older merge of a reused branch name is not this run's work.
+        return found if found and timestamp(found[1]) >= run['created'] else None
+
+    def overtaken(row, parent):
+        """What happened to the attempt this prompt continues after the prompt was issued."""
+        if parent not in runs or row['issued'] is None:
+            return ''
+        heir = successors.get(parent)
+        if heir and runs[heir]['created'] > row['issued']:
+            return f'出題後，前一棒已由 {heir} 接手；'
+        merged = merge_of(parent)
+        if merged and timestamp(merged[1]) > row['issued']:
+            return f'出題後，前一棒的 PR #{merged[0]} 已合併；'
+        done = runs[parent]['done']
+        try:
+            if done and done.get('outcome') == 'COMPLETED' and timestamp(done.get('finished_at')) > row['issued']:
+                return '出題後，前一棒已完成；'
+        except (ValueError, TypeError, OverflowError):
+            pass
+        return ''
 
     result = []
     for row in [row for row in rows.values() if row['issued'] is None]:
@@ -375,10 +406,9 @@ def load_if_present(folder, now=None, pull_requests=()):
         code = used[key]
         run = runs.get(code) if code else None
         last = _activity(root, code, run) if run and run['done'] is None else None
-        branch = run['owner'].get('branch') if run else None
-        merged = branches.get(branch) if isinstance(branch, str) else None
-        if merged and timestamp(merged[1]) < run['created']:
-            merged = None
+        merged = merge_of(code) if run else None
+        waiting = row.pop('continues')
+        row['overtaken'] = '' if run else overtaken(row, waiting)
         state, who, action = _judge(row, run, successors.get(code), merged and merged[0], numbers,
                                     closed, last, now)
         platform, conversation = _platform(run['owner']) if run else ('', '')
@@ -398,9 +428,10 @@ def load_if_present(folder, now=None, pull_requests=()):
                 warnings['draft'] += 1
         issued = row.pop('issued')
         row.pop('active')
+        row.pop('overtaken')
         row.update(run=code or '', state=state, who=who, action=action, platform=platform,
                    conversation=conversation, content=content,
-                   parent=_text(run['owner'].get('continued_from'), 200) if run else '',
+                   parent=_text(run['owner'].get('continued_from'), 200) if run else waiting,
                    issued=issued.isoformat() if issued else None,
                    started=run['created'].isoformat() if run else None,
                    finished=finished.isoformat() if finished else None,

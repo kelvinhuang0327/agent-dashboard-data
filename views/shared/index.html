@@ -1477,7 +1477,7 @@ function draw(){
   $("title").textContent=(data.synthetic?"SYNTHETIC 隔離測試 · ":"")+titles[tab];stamp();
   $("foot").textContent="唯讀快照指紋　"+packet.sha256.slice(0,16)+"　·　裁定、執行授權與驗收分開記錄";
   $("extra").replaceChildren();$("counts").replaceChildren();
-  $("work").hidden=!["tasks","decisions"].includes(tab);
+  $("work").hidden=!["tasks","decisions"].includes(tab)&&!panel?.pages?.[tab];
   if(panel)panel.header();
   if(tab==="home"){homeView();return}
   if(tab==="sources")return sources();

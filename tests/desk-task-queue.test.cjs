@@ -40,6 +40,16 @@ test("search narrows every group and notices open their text",()=>{
   assert.equal($("counts").children[0].children[3].children[0].textContent,"1");
   press("清除篩選");press("規劃公告");$("list").children[0].onclick();assert.ok(text($("detail")).includes("內容一"));
 });
+test("a refresh keeps the reading position and the open text",()=>{
+  const {ctx,$,press}=host(queue);press("可以開工");$("list").children[0].onclick();
+  const first=$("detail").children[0];$("list").scrollTop=40;ctx.draw();
+  assert.equal($("list").scrollTop,40);assert.equal($("detail").children[0],first);
+  const next=structuredClone(queue);next.rows[1].action="新的下一步";ctx.packet={private:{task_queue:next}};ctx.draw();
+  assert.ok(text($("detail")).includes("新的下一步"));
+  press("進行中");assert.equal($("list").scrollTop,0);
+  press("規劃公告");$("list").children[0].onclick();const open=$("detail").children[0];ctx.draw();
+  assert.equal($("detail").children[0],open);
+});
 test("a damaged or missing source explains itself",()=>{
   assert.ok(text(host({error:"無法核對"}).$("counts")).includes("無法核對"));
   assert.ok(text(host(undefined).$("counts")).includes("沒有設定"));
