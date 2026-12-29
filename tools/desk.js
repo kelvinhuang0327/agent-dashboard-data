@@ -448,6 +448,7 @@ function navigate(next, id=null){
   draw();
 }
 function stamp(){
+  if(panel?.pageStamp?.(tab))return;
   if(tab==="tasks"&&scope==="repos"&&packet.private?.handoffs){
     $("stamp").textContent="本機交接 · 看板開啟時自動更新 · 台北時間";
     $("age").replaceChildren(pill("僅本機 · 唯讀","good"));
@@ -484,6 +485,7 @@ function draw(){
   if(tab==="home"){homeView();return}
   if(tab==="sources")return sources();
   if(tab==="settings")return panel.settings();
+  if(panel?.pages?.[tab])return panel.pages[tab]();
   const bar=$("filters");bar.replaceChildren();
   if(tab==="tasks"&&taskFeed()&&commonTasks){unifiedTasks();return}
   if(tab==="decisions"){

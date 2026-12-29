@@ -115,6 +115,15 @@ def run(register="", trial="", native=False):
             if desk.private_feed is not None and desk.folder is not None:
                 from .desk_auto_reports import private_source_intake
                 packet["private"]["source_intake"] = private_source_intake(desk.folder, desk.private_feed)
+                from .desk_task_queue import load_if_present as load_task_queue
+                try:
+                    queue = load_task_queue(desk.folder, desk.now, desk.private_feed.get("rows", []))
+                except (OSError, ValueError, TypeError, KeyError):
+                    # A damaged planner record must not take down the rest of the board.
+                    queue = {"error": "共用清單的本機紀錄無法核對，其他頁面不受影響。"}
+                if queue is not None:
+                    packet["private"]["task_queue"] = queue
+                    packet["private"]["task_queue_sha"] = digest(queue)
             pending = []
             for j in packet["private"]["jobs"]:
                 if (j.get("delivery") == "blocked" and j["phase"] == "queued" and desk.current(j)

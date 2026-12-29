@@ -559,8 +559,10 @@ window.deliver=next=>{
     const prior=packet.private.sync, sync=next.private.sync;
     const changed=prior?.observed_at!==sync?.observed_at||prior?.state!==sync?.state;
     const tasksChanged=packet.private.handoff_sha!==next.private.handoff_sha;
-    if(!changed&&!tasksChanged)return;
+    const queueChanged=packet.private.task_queue_sha!==next.private.task_queue_sha;
+    if(!changed&&!tasksChanged&&!queueChanged)return;
     packet=next;
+    if(panel.pages?.[tab]){if(queueChanged)draw();return}
     if(tab==="sources"){draw();return}
     if(changed)stamp();
     if(tasksChanged&&tab==="home"){draw();return}
