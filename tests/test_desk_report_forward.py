@@ -330,6 +330,37 @@ def test_bare_report_missing_revision_is_rejected_with_field_name(tmp_path: Path
     assert exports(tmp_path, "codex") == []
 
 
+TEMPLATE = "task_id: <task code>\nREPO: <repo>\nATTEMPT: <n>\nREVISION: <commit>\nSCOPE: <scope>\nOBSERVED_AT: <time>\n"
+
+
+@pytest.mark.parametrize("intro", [
+    "Result below.\ntask_id: d22a-codex\n\n",
+    "task_id: d22a-codex\nSTATE: PASS\nSUMMARY: short note\n\n",
+    TEMPLATE + "\n",
+])
+def test_partial_labels_before_a_fenced_report_do_not_block_it(tmp_path: Path, intro: str) -> None:
+    root = tmp_path.resolve()
+    assert send(root, "codex", intro + standard("codex")) == (0, None)
+    assert [row["task_id"] for row in exports(root, "codex")] == ["d22a-codex"]
+
+
+@pytest.mark.parametrize("message", [
+    "Finished this one:\ntask_id: d22a-codex\nAll good.",
+    "Fields:\ntask_id: the code\nREPO: the name\n",
+    TEMPLATE,
+])
+def test_partial_labels_alone_are_not_a_report(message: str) -> None:
+    assert parse_message(message) == (None, False)
+
+
+@pytest.mark.parametrize("field", ["REPO", "OBSERVED_AT", "STATE"])
+def test_bare_report_missing_one_field_is_still_named(tmp_path: Path, field: str) -> None:
+    lines = bare(standard("codex")).splitlines(keepends=True)
+    message = "".join(line for line in lines if not line.startswith(field + ":"))
+    code, reason = send(tmp_path.resolve(), "codex", message)
+    assert code == 2 and reason.startswith(field + ": ")
+
+
 @pytest.mark.parametrize("fence", ["```markdown\n", "```json\n", "  ```\n"])
 def test_quoted_example_is_not_a_report(fence: str) -> None:
     quoted = "Example:\n\n" + fence + standard("codex").removeprefix("```text\n").removesuffix("```") + "```\n"

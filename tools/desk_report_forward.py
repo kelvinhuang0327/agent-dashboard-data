@@ -24,7 +24,7 @@ BLOCK = re.compile(r"(?m)^```(?:text|yaml)?\s*\n(?P<body>(?:(?:" + KEYS + r"):.*
 # Models often leave the fence out. Read only a contiguous run of labelled rows
 # that begins at task_id; forward() names any missing required fields.
 BARE = re.compile(
-    r"(?m)^(?P<body>task_id:[ \t]*(?!<)[^\r\n]*(?:\r?\n|$)"
+    r"(?m)^(?P<body>task_id:[ \t]*(?![ \t<])[^\r\n]*(?:\r?\n|$)"
     r"(?:(?:" + KEYS + r"):[^\r\n]*(?:\r?\n|$))*)"
 )
 STARTED = re.compile(r"(?m)^task_id:[ \t]*[^<\s].*\n(?:.*\n)*?OBSERVED_AT:")
@@ -76,10 +76,17 @@ def _outside_fence(message: str, match: re.Match[str]) -> bool:
     return len(FENCE.findall(message, 0, match.start())) % 2 == 0
 
 
+def _mostly_filled(body: str) -> bool:
+    """Tell a report with a missing row from prose or a template that only names some labels."""
+    filled = {key for key, _, value in (line.partition(":") for line in body.splitlines())
+              if value.strip() and not value.strip().startswith("<")}
+    return 2 * sum(label in filled for _, label in REQUIRED_REPORT_FIELDS) > len(REQUIRED_REPORT_FIELDS)
+
+
 def _blocks(message: str) -> list[re.Match[str]]:
     bare = (
         m for m in BARE.finditer(message)
-        if _outside_fence(message, m)
+        if _outside_fence(message, m) and _mostly_filled(m.group("body"))
         and not re.match(r"[ \t]*\r?\n[ \t]*(?:" + KEYS + r"):", message[m.end():])
     )
     return [*BLOCK.finditer(message), *bare]
