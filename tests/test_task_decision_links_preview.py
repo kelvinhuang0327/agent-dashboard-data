@@ -9,10 +9,11 @@ assert spec and spec.loader
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 build_preview = module.build_preview
+REVISION = "c" * 40
 
 
 def summary(repo="R", code="T", attempt=1, decision="D", version="v1"):
-    return {"repo": repo, "code": code, "attempt": attempt,
+    return {"repo": repo, "code": code, "attempt": attempt, "revision": REVISION,
             "decision_id": decision, "ruling_version": version}
 
 
@@ -23,12 +24,12 @@ def pin(value):
 
 
 def row(repo="R", code="T", attempt=1, kind="task"):
-    return {"repo": repo, "code": code, "attempt": attempt, "kind": kind}
+    return {"repo": repo, "code": code, "attempt": attempt, "kind": kind, "revision": REVISION}
 
 
 def link(repo="R", code="T", attempt=1, decision="D", version="v1", evidence=None):
     return {"repo": repo, "code": code, "attempt": attempt, "decision_id": decision,
-            "ruling_version": version,
+            "ruling_version": version, "revision": REVISION,
             "evidence_ref": evidence or pin(summary(repo, code, attempt, decision, version))}
 
 
@@ -44,6 +45,27 @@ def test_same_version_link_requires_matching_independent_summary():
                            evidence_index=evidence(source_summary))
     assert result["counts"]["linked"] == 1
     assert result["associations"][0]["evidence_verified"] is True
+
+
+def test_task_link_and_independently_pinned_summary_require_same_full_revision():
+    decisions = [{"id": "D", "version": "v1"}]
+    for value in (None, "unknown", "c" * 7, "b" * 40):
+        for target in range(3):
+            task, candidate, proof = row(), link(), summary()
+            changed = (task, candidate, proof)[target]
+            if value is None:
+                changed.pop("revision")
+            else:
+                changed["revision"] = value
+            candidate["evidence_ref"] = pin(proof)
+            result = build_preview([task], decisions, [candidate], evidence_index=evidence(proof))
+            assert result["counts"]["linked"] == 0
+            assert result["associations"][0]["state"] in {"unverified", "stale"}
+    proof = {**summary(), "revision": "e" * 64}
+    result = build_preview([{**row(), "revision": proof["revision"]}], decisions,
+                           [{**proof, "evidence_ref": pin(proof)}], evidence_index=evidence(proof))
+    assert result["associations"][0]["revision"] == proof["revision"]
+    assert result["counts"]["linked"] == 1
 
 
 def test_format_valid_link_without_index_stays_unverified():

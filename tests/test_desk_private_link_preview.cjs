@@ -29,7 +29,7 @@ const find = (root, predicate) => {
   }
   return null;
 };
-const task = { kind: 'task', repo: 'SyntheticRepo', code: 'SYNTHETIC-P2', attempt: 2 };
+const task = { kind: 'task', repo: 'SyntheticRepo', code: 'SYNTHETIC-P2', attempt: 2, revision:'c'.repeat(40) };
 const decision = { id: 'SYNTHETIC-D1', version: 'synthetic-v1' };
 const evidence = `sha256:${'a'.repeat(64)}`;
 
@@ -76,6 +76,7 @@ test('private task tab exposes a reachable preview entry and returns a memory-on
   decisionPick.value = '0'; evidenceInput.value = evidence;
   preview.click();
   assert.equal(host.window.dashDecisionLinkPreview.ok, true);
+  assert.equal(host.window.dashDecisionLinkPreview.revision, task.revision);
   assert.equal(host.window.dashDecisionLinkPreview.preview_only, true);
   assert.deepEqual(host.sent.map((message) => message.op), ['read']);
 });
@@ -84,6 +85,7 @@ test('duplicate attempts and missing attempt disable preview with a reason', () 
   for (const rows of [
     [task, { ...task, attempt: 3 }],
     [{ ...task, attempt: null }],
+    [{ ...task, revision: null }],
   ]) {
     const host = privateHost(rows);
     host.ctx.panel.header();

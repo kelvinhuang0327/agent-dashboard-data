@@ -1,28 +1,17 @@
 """Join only explicit versioned references in a local preview."""
 from typing import Any
 
-
-def _attempt(value: Any) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        raise ValueError("boolean attempt is invalid")
-    if isinstance(value, int) and value > 0:
-        return str(value)
-    if isinstance(value, str) and value.strip():
-        return value
-    raise ValueError("attempt must be null, a positive integer, or a non-empty string")
+from .task_decision_links_preview import task_revision
 
 
-def _task_key(row: Any) -> tuple[str, str, str | None] | None:
-    if not isinstance(row, dict):
+def _task_key(row: Any) -> tuple[str, str, int] | None:
+    if not isinstance(row, dict) or row.get("kind", "task") != "task":
         return None
     repo, code = row.get("repo"), row.get("code")
     if not isinstance(repo, str) or not repo or not isinstance(code, str) or not code:
         return None
-    try:
-        attempt = _attempt(row.get("attempt"))
-    except ValueError:
+    attempt = row.get("attempt")
+    if type(attempt) is not int or attempt < 1:
         return None
     return repo, code, attempt
 
@@ -48,18 +37,18 @@ def _decision_states(link: dict[str, Any], decision: dict[str, Any]) -> dict[str
 def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], *,
                   source_pins: dict[str, str] | None = None) -> dict[str, Any]:
     """Build a summary using only explicit task keys, decision ids and versions."""
-    task_index: dict[tuple[str, str, str | None], int] = {}
+    task_index: dict[tuple[str, str, int], list[str | None]] = {}
     for row in task_rows:
         key = _task_key(row)
         if key is not None:
-            task_index[key] = task_index.get(key, 0) + 1
+            task_index.setdefault(key, []).append(task_revision(row.get("revision")))
 
     decision_index: dict[str, list[dict[str, Any]]] = {}
     for row in decisions:
         if isinstance(row, dict) and isinstance(row.get("id"), str) and row["id"]:
             decision_index.setdefault(row["id"], []).append(row)
 
-    by_task: dict[tuple[str, str, str | None], list[dict[str, Any]]] = {}
+    by_task: dict[tuple[str, str, int], list[dict[str, Any]]] = {}
     invalid: list[dict[str, str]] = []
     for index, link in enumerate(links):
         if not isinstance(link, dict):
@@ -86,10 +75,16 @@ def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], 
             state = "linked"
             reason = None
             decision = versions[0] if len(versions) == 1 else None
-            if task_index.get(key, 0) != 1:
+            revisions = task_index.get(key, [])
+            revision = task_revision(link.get("revision"))
+            if len(revisions) != 1:
                 state, reason = "ambiguous", "task_identity_not_unique"
             elif len(task_links) != 1:
                 state, reason = "ambiguous", "multiple_links_for_task"
+            elif not revision or not revisions[0]:
+                state, reason = "unmatched", "task_revision_required"
+            elif revision != revisions[0]:
+                state, reason = "stale", "task_revision_mismatch"
             elif decision is None:
                 state, reason = "unmatched", "decision_id_missing_or_duplicated"
             elif decision.get("version") != link["ruling_version"]:
@@ -98,6 +93,7 @@ def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], 
                 "repo": repo,
                 "code": code,
                 "attempt": attempt,
+                "revision": revision,
                 "decision_id": decision_id,
                 "ruling_version": link["ruling_version"],
                 "state": state,
@@ -122,7 +118,7 @@ def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], 
         "mode": "explicit_links_only",
         "source_pins": source_pins or {},
         "counts": {
-            "tasks": sum(task_index.values()),
+            "tasks": sum(map(len, task_index.values())),
             "decisions": len(decisions),
             "explicit_links": len(links),
             **counts,
