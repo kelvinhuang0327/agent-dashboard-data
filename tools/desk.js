@@ -448,6 +448,7 @@ function navigate(next, id=null){
   draw();
 }
 function stamp(){
+  if(panel?.pageStamp?.(tab))return;
   if(tab==="tasks"&&scope==="repos"&&packet.private?.handoffs){
     $("stamp").textContent="本機交接 · 看板開啟時自動更新 · 台北時間";
     $("age").replaceChildren(pill("僅本機 · 唯讀","good"));
@@ -479,11 +480,12 @@ function draw(){
   $("title").textContent=(data.synthetic?"SYNTHETIC 隔離測試 · ":"")+titles[tab];stamp();
   $("foot").textContent="唯讀快照指紋　"+packet.sha256.slice(0,16)+"　·　裁定、執行授權與驗收分開記錄";
   $("extra").replaceChildren();$("counts").replaceChildren();
-  $("work").hidden=!["tasks","decisions"].includes(tab);
+  $("work").hidden=!["tasks","decisions"].includes(tab)&&!panel?.pages?.[tab];
   if(panel)panel.header();
   if(tab==="home"){homeView();return}
   if(tab==="sources")return sources();
   if(tab==="settings")return panel.settings();
+  if(panel?.pages?.[tab])return panel.pages[tab]();
   const bar=$("filters");bar.replaceChildren();
   if(tab==="tasks"&&taskFeed()&&commonTasks){unifiedTasks();return}
   if(tab==="decisions"){
