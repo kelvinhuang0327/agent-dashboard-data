@@ -13,9 +13,9 @@ class FakeElement {
   click() { this.listeners.click?.(); }
 }
 const fakeDocument = { createElement: (tag) => new FakeElement(tag) };
-const task = { kind: 'task', repo: 'RepoA', code: 'T7', attempt: 2 };
+const task = { kind: 'task', repo: 'RepoA', code: 'T7', attempt: 2, revision: 'c'.repeat(40) };
 const decision = { id: 'D7', version: 'v3', owner_action_required: false };
-const link = { repo: 'RepoA', code: 'T7', attempt: 2, decision_id: 'D7',
+const link = { repo: 'RepoA', code: 'T7', attempt: 2, revision: task.revision, decision_id: 'D7',
   ruling_version: 'v3', evidence_ref: `sha256:${'a'.repeat(64)}`, evidence_summary_sha256: 'a'.repeat(64),
   evidence_verified: true, state: 'linked' };
 
@@ -40,7 +40,27 @@ test('verified forward and reverse navigation preserve the same Repo/code/attemp
   const returned = shared.renderDecisionLinks(decisionBox, decision, [task], [link], (target) => { taskTarget = target; }, fakeDocument);
   assert.equal(returned.length, 1);
   decisionBox.children[0].click();
-  assert.deepEqual(taskTarget, { tab: 'tasks', task: { repo: 'RepoA', code: 'T7', attempt: 2 } });
+  assert.deepEqual(taskTarget, { tab: 'tasks', task: { repo: 'RepoA', code: 'T7', attempt: 2, revision: task.revision } });
+});
+
+test('neither direction accepts absent, changed or ambiguous task revisions', () => {
+  for (const revision of [null, undefined, 'unknown', 'c'.repeat(7), 'b'.repeat(40)]) {
+    const mismatch = {...task, revision};
+    const box = new FakeElement('div');
+    const state = shared.renderTaskLinks(box, mismatch, [decision], [link], assert.fail, fakeDocument);
+    assert.notEqual(state.state, 'linked');
+    assert.ok(!box.children.some(item=>item.tag === 'button'));
+    assert.deepEqual(shared.renderDecisionLinks(box, decision, [mismatch], [link], assert.fail, fakeDocument), []);
+    assert.equal(model.previewAssociation(mismatch, decision, link.evidence_ref, [task], [decision]).ok, false);
+    assert.notEqual(model.associationState(task, [decision], [{...link,revision}]).state, 'linked');
+  }
+  const box = new FakeElement('div');
+  assert.deepEqual(shared.renderDecisionLinks(box, decision, [task], [link,link], assert.fail, fakeDocument), []);
+  assert.deepEqual(shared.renderDecisionLinks(box, decision, [task,task], [link], assert.fail, fakeDocument), []);
+  const noVersion = {...decision, version: undefined}, noPin = {...link, ruling_version: undefined};
+  assert.notEqual(model.associationState(task, [noVersion], [noPin]).state, 'linked');
+  assert.deepEqual(shared.renderDecisionLinks(box, noVersion, [task], [noPin], assert.fail, fakeDocument), []);
+  assert.equal(model.previewAssociation(task, {...decision,version:'old'}, link.evidence_ref, [task], [decision]).ok, false);
 });
 
 test('format-valid but unverified evidence never renders navigation', () => {

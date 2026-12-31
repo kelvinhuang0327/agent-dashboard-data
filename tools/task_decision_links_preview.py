@@ -12,6 +12,11 @@ from collections.abc import Mapping
 from typing import Any
 
 _SHA_REF = re.compile(r"sha256:[0-9a-f]{64}\Z")
+_REVISION = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
+
+
+def task_revision(value: Any) -> str | None:
+    return value if isinstance(value, str) and _REVISION.fullmatch(value) else None
 
 
 def _attempt(value: Any) -> int | None:
@@ -64,11 +69,12 @@ def _evidence_index(rows: Any) -> tuple[dict[str, list[tuple[Mapping[str, Any], 
 
 
 def _summary_matches(summary: Mapping[str, Any], key: tuple[str, str, int],
-                     decision_id: str, version: str) -> bool:
+                     revision: str, decision_id: str, version: str) -> bool:
     return (
         summary.get("repo") == key[0]
         and summary.get("code") == key[1]
         and _attempt(summary.get("attempt")) == key[2]
+        and summary.get("revision") == revision
         and summary.get("decision_id") == decision_id
         and summary.get("ruling_version") == version
     )
@@ -80,15 +86,15 @@ def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], 
 
     ``evidence_index`` must be built by the caller from an independently
     authorized source. Each row is ``{"evidence_ref": "sha256:<hex>",
-    "summary": {repo, code, attempt, decision_id, ruling_version, ...}}``;
+    "summary": {repo, code, attempt, revision, decision_id, ruling_version, ...}}``;
     the pin is SHA-256 over canonical UTF-8 JSON of ``summary``. Missing evidence
     remains ``unverified`` and never becomes a navigable association.
     """
-    task_index: dict[tuple[str, str, int], int] = {}
+    task_index: dict[tuple[str, str, int], list[str | None]] = {}
     for row in task_rows:
         key = _task_key(row)
         if key is not None:
-            task_index[key] = task_index.get(key, 0) + 1
+            task_index.setdefault(key, []).append(task_revision(row.get("revision")))
 
     decision_index: dict[str, list[Mapping[str, Any]]] = {}
     for row in decisions:
@@ -96,7 +102,7 @@ def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], 
             decision_index.setdefault(row["id"], []).append(row)
 
     evidence_by_ref, invalid_evidence = _evidence_index(evidence_index)
-    grouped: dict[tuple[str, str, int], list[dict[str, str]]] = {}
+    grouped: dict[tuple[str, str, int], list[dict[str, Any]]] = {}
     invalid_links: list[dict[str, str]] = []
     for position, link in enumerate(links):
         key = _task_key(link)
@@ -120,6 +126,7 @@ def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], 
             continue
         grouped.setdefault(key, []).append({
             "repo": key[0], "code": key[1], "attempt": key[2],
+            "revision": task_revision(link.get("revision")),
             "decision_id": decision_id, "ruling_version": version,
             "evidence_ref": evidence_ref,
         })
@@ -130,17 +137,22 @@ def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], 
             ref_rows = evidence_by_ref.get(candidate["evidence_ref"], [])
             state, reason = "linked", None
             evidence_digest = candidate["evidence_ref"][7:]
-            if task_index.get(key) != 1:
+            revisions = task_index.get(key, [])
+            if len(revisions) != 1:
                 state, reason = "ambiguous", "task_identity_missing_or_ambiguous"
             elif len(candidates) != 1:
                 state, reason = "ambiguous", "multiple_decisions_for_task"
+            elif not candidate["revision"] or not revisions[0]:
+                state, reason = "unverified", "task_revision_required"
+            elif candidate["revision"] != revisions[0]:
+                state, reason = "stale", "task_revision_mismatch"
             elif len(ref_rows) > 1:
                 state, reason = "ambiguous", "evidence_reference_duplicated"
             elif not ref_rows:
                 state, reason = "unverified", "independent_evidence_missing"
             elif not ref_rows[0][1]:
                 state, reason = "unverified", "evidence_summary_pin_mismatch"
-            elif not _summary_matches(ref_rows[0][0], key, candidate["decision_id"],
+            elif not _summary_matches(ref_rows[0][0], key, candidate["revision"], candidate["decision_id"],
                                       candidate["ruling_version"]):
                 state, reason = "unverified", "evidence_identity_mismatch"
             else:
@@ -157,7 +169,7 @@ def build_preview(task_rows: list[Any], decisions: list[Any], links: list[Any], 
             associations.append(item)
 
     counts = {
-        "tasks": sum(task_index.values()),
+        "tasks": sum(map(len, task_index.values())),
         "decisions": len(decisions),
         "explicit_links": len(links),
         "linked": sum(row["state"] == "linked" for row in associations),

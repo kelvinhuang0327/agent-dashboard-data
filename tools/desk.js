@@ -31,6 +31,7 @@ const taskFeed=()=>data.task_feed;
 const taskAttemptValue=r=>Number.isInteger(r?.attempt)&&r.attempt>0?String(r.attempt):"未知";
 const taskKey=r=>r&&typeof r.repo==="string"&&r.repo&&typeof r.code==="string"&&r.code
   ? r.repo+"\u001f"+r.code+"\u001f"+taskAttemptValue(r) : "";
+const selectionKey=r=>taskKey(r)+"\u001f"+(r.revision||"");
 function uniqueTask(row){
   const key=taskKey(row);
   if(!key)return null;
@@ -66,7 +67,7 @@ const taskScope=r=>r.members?.length>1?r.repo+"（"+r.members.join("、")+"）":
 function openTasks(state="",kind="",repo="",row=null,currentOnly=false){
   commonTasks=true;taskState=state;taskKind=kind;taskRepo=repo;taskQuery="";taskLayout=freshTaskLayout();taskLayout.currentOnly=currentOnly;
   const target=row?uniqueTask(row):null;
-  taskSelection=target?taskKey(target):null;
+  taskSelection=target?selectionKey(target):null;
   taskSelectionHint=row&&!target?"返回任務前重新核對失敗：Repo、代號與 attempt 不是唯一組合，未選取任務。":"";
   navigate("tasks");
 }
@@ -329,7 +330,7 @@ function unifiedTasks(){
           show();
           return;
         }
-        taskSelection=taskKey(unique);taskSelectionHint="";
+        taskSelection=selectionKey(unique);taskSelectionHint="";
         const privateRow=packet.private?.task_details?.rows.find(x=>x.repo===r.repo&&x.code===r.code);
         detail.replaceChildren(node("h2",r.title),small(taskScope(r)+" · "+r.code+" · attempt "+taskAttemptValue(r)),pill(taskLabel(r,now)),
           small("平台 "+(names[r.provider]||r.provider||"未知")+" · 執行者 "+(r.executor||"未知")+
@@ -391,7 +392,7 @@ function unifiedTasks(){
       const btn=button("",selectTask,"item");
       btn.dataset.taskKey=taskKey(r);
       btn.append(taskLine(r,now));listBox.append(btn);
-      if(taskSelection===taskKey(r)&&uniqueTask(r)===r)selectTask();
+      if(taskSelection===selectionKey(r)&&uniqueTask(r)===r)selectTask();
     }
     }
     if(!matches.length)listBox.append(small("沒有符合條件的任務。"));
@@ -438,7 +439,7 @@ function navigate(next, id=null){
     const target=candidates.length===1?uniqueTask(candidates[0]):null;
     if(target){
       commonTasks=true;taskState="";taskKind="";taskRepo="";taskQuery="";
-      taskSelection=taskKey(target);taskSelectionHint="";taskLayout=freshTaskLayout();
+      taskSelection=selectionKey(target);taskSelectionHint="";taskLayout=freshTaskLayout();
     }else{
       commonTasks=true;taskSelection=null;
       taskSelectionHint=candidates.length?"返回任務前重新核對失敗：Repo、代號與 attempt 不是唯一組合，未選取任務。":"找不到唯一且完整的任務識別，未選取任務。";
@@ -589,8 +590,8 @@ function decision(r){
   if(window.DashSharedDecisionLinks&&taskFeed()?.rows){
     const related=div("subbox");
     window.DashSharedDecisionLinks.renderDecisionLinks(related,r,taskFeed().rows,data.task_decisions||[],
-      target=>openTasks("","","",taskFeed().rows.find(t=>t.repo===target.task.repo&&t.code===target.task.code&&
-        String(t.attempt??"")===String(target.task.attempt))));
+        target=>openTasks("","","",taskFeed().rows.find(t=>t.repo===target.task.repo&&t.code===target.task.code&&
+        t.attempt===target.task.attempt&&t.revision===target.task.revision)));
     box.append(related);
   }
   const choices=div("");

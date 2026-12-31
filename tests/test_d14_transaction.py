@@ -8,10 +8,12 @@ from tools.desk_snapshot import digest, shared_files
 
 
 NOW = "2025-01-03T00:00:00+00:00"
+REVISION = "a" * 40
 SUMMARY = {
     "repo": "Example",
     "code": "SYNTHETIC-T1",
     "attempt": 1,
+    "revision": REVISION,
     "decision_id": "D1",
     "ruling_version": "v1",
 }
@@ -43,6 +45,7 @@ def _row(state):
         "kind": "task",
         "state": state,
         "attempt": 1,
+        "revision": REVISION,
         "observed": "2025-01-02T00:00:00Z",
     }
 
@@ -73,6 +76,7 @@ def _write_sources(folder):
             "repo": "Example",
             "code": "SYNTHETIC-T1",
             "attempt": 1,
+            "revision": REVISION,
             "decision_id": "D1",
             "ruling_version": "v1",
             "evidence_ref": LINK_PIN,
@@ -123,6 +127,7 @@ def test_transaction_projects_same_links_and_comparison_with_or_without_intake(t
             "repo": "Example",
             "code": "SYNTHETIC-T1",
             "attempt": 1,
+            "revision": REVISION,
             "decision_id": "D1",
             "ruling_version": "v1",
             "evidence_ref": LINK_PIN,

@@ -91,10 +91,10 @@ test("home limits owner rows to five and both view-all counts match their opened
 });
 
 test("every task line has four stable markers and explicit empty gap and decision values", () => {
-  const linked = task("LINKED", {state: "blocked", blocker: "wait", next: "retry",
+  const linked = task("LINKED", {revision: "a".repeat(40), state: "blocked", blocker: "wait", next: "retry",
     until: "2026-12-21T00:00:00Z", metadata_gaps: [{field: "來源", reason: "缺件"}]});
   const clean = task("CLEAN");
-  const links = [{repo: "Example", code: "LINKED", attempt: 1, state: "linked", evidence_verified: true,
+  const links = [{repo: "Example", code: "LINKED", attempt: 1, revision: linked.revision, state: "linked", evidence_verified: true,
     evidence_ref: "sha256:" + "b".repeat(64), evidence_summary_sha256: "b".repeat(64),
     decision_id: "D1", ruling_version: "v1"}];
   const {ctx, ids} = setup({rows: [linked, clean], decisions: [decision("D1")], taskDecisions: links});
@@ -108,6 +108,20 @@ test("every task line has four stable markers and explicit empty gap and decisio
   const emptyText = flat(emptyRow);
   assert.match(emptyText, /無缺件/);
   assert.match(emptyText, /無關聯裁定/);
+});
+
+test("task selection does not silently rebind after the selected revision changes", () => {
+  const selected = task("PINNED", {revision: "a".repeat(40), title: "Pinned old revision"});
+  const {ctx, ids} = setup({rows: [selected]});
+  vm.runInContext('tab="tasks"; taskState=""; taskKind="task"; draw()', ctx);
+  const row = ids.list.children.find(item => item.dataset.taskKey?.includes("PINNED"));
+  assert.ok(row);
+  row.onclick();
+  assert.match(flat(ids.detail), /Pinned old revision/);
+  selected.revision = "b".repeat(40);
+  selected.title = "New revision";
+  vm.runInContext('tab="tasks"; draw()', ctx);
+  assert.doesNotMatch(flat(ids.detail), /New revision/);
 });
 
 test("self-reported ledger progress names its date and stays separate from reconciled completion", () => {

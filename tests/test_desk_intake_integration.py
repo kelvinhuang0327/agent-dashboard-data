@@ -107,10 +107,13 @@ def test_conflict_preserves_sources_without_leaking_failures():
 
 def test_link_identity_and_version():
     decisions = [dict(id="D", version="1", status="pending")]
-    rows = [dict(repo="R", code=k, attempt=1) for k in ("x", "y")]
+    rows = [dict(repo="R", code=k, attempt=1, revision="a"*40) for k in ("x", "y")]
     links = [dict(r, decision_id="D", ruling_version="1") for r in rows]
     assert build_preview(rows, decisions, links)["counts"]["linked"] == 2
     assert build_preview(rows, decisions, links + links)["counts"]["linked"] == 0
+    assert build_preview(rows, decisions, [{**links[0], "revision": "d"*40}])["counts"]["linked"] == 0
+    assert build_preview(rows, decisions, [{**links[1], "revision": None}])["counts"]["linked"] == 0
+    assert build_preview(rows, decisions, [{**links[1], "attempt": None}])["counts"]["linked"] == 0
     decisions[0]["version"] = "2"
     assert build_preview(rows, decisions, links)["counts"]["linked"] == 0
 

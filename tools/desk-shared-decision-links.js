@@ -9,7 +9,9 @@
     const state = model.associationState(task, decisions, associations);
     if (state.state !== "linked") {
       const message = document.createElement("p");
-      message.textContent = state.state === "stale" ? "裁定版本已變更，關聯待重新核對。" :
+      message.textContent = state.reason === "task_revision_required" ? "任務版本缺件，關聯待重新核對。" :
+        state.reason === "task_revision_mismatch" ? "任務版本已變更，關聯待重新核對。" :
+        state.state === "stale" ? "裁定版本已變更，關聯待重新核對。" :
         state.state === "unverified" ? "證據原件尚未核實，只能預覽關聯。" : "沒有可核對的同版裁定關聯。";
       container.append(message);
       if (state.state === "missing") {
@@ -19,7 +21,8 @@
       }
       const staleLink = model.matchingForTask(task, associations)[0];
       const staleDecision = staleLink && (decisions || []).find((item) => item.id === staleLink.decision_id);
-      if (staleDecision) appendDecision(container, staleDecision, staleLink, document);
+      if (staleDecision && state.reason === "ruling_version_mismatch")
+        appendDecision(container, staleDecision, staleLink, document);
       return state;
     }
     const button = document.createElement("button"); button.type = "button";
@@ -57,8 +60,10 @@
   }
   function renderDecisionLinks(container, decision, taskRows, associations, navigateTask, document = globalThis.document) {
     container.replaceChildren();
-    const linked = model.matchingForDecision(decision, associations).filter((link) =>
-      taskRows.filter((task) => model.taskKey(task) === model.taskKey(link)).length === 1);
+    const linked = model.matchingForDecision(decision, associations).filter((link) => {
+      const matches = taskRows.filter((task) => model.taskKey(task) === model.taskKey(link));
+      return matches.length === 1 && matches[0].revision === link.revision;
+    });
     if (!linked.length) {
       const message = document.createElement("p"); message.textContent = "沒有可核對的同版任務關聯。";
       container.append(message); return [];
@@ -66,7 +71,7 @@
     linked.forEach((link) => {
       const button = document.createElement("button"); button.type = "button";
       button.textContent = `相關任務 ${link.repo} · ${link.code} · attempt ${link.attempt}`;
-      button.addEventListener("click", () => navigateTask({ tab: "tasks", task: { repo: link.repo, code: link.code, attempt: link.attempt } }));
+      button.addEventListener("click", () => navigateTask({ tab: "tasks", task: model.taskIdentity(link) }));
       container.append(button);
     });
     return linked;
