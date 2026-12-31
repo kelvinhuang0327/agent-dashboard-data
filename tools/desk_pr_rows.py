@@ -146,7 +146,7 @@ def _fetch_page_batch(names, cursors, firsts, mode):
         fields.append(f'{alias}:repository(owner:"{OWNER}",name:{json.dumps(name)})' +
                       "{nameWithOwner pullRequests(first:" + str(first) + ",states:" + state_arg +
                       ",orderBy:{field:UPDATED_AT,direction:DESC}" + after +
-                      "){nodes{" + detail + "} pageInfo{hasNextPage endCursor}}}")
+                      "){totalCount nodes{" + detail + "} pageInfo{hasNextPage endCursor}}}")
     data, failed_aliases = _graphql(fields)
     results = {}
     for alias, name in aliases.items():
@@ -160,12 +160,15 @@ def _fetch_page_batch(names, cursors, firsts, mode):
         connection = raw.get("pullRequests")
         info = connection.get("pageInfo") if isinstance(connection, dict) else None
         items = connection.get("nodes") if isinstance(connection, dict) else None
-        if (not isinstance(items, list) or not isinstance(info, dict)
+        total_count = connection.get("totalCount") if isinstance(connection, dict) else None
+        if (type(total_count) is not int or total_count < 0
+                or not isinstance(items, list) or not isinstance(info, dict)
                 or type(info.get("hasNextPage")) is not bool
                 or (info["hasNextPage"] and not isinstance(info.get("endCursor"), str))):
             results[name] = None
             continue
-        results[name] = {"rows": items, "has_next": info["hasNextPage"], "cursor": info.get("endCursor")}
+        results[name] = {"rows": items, "has_next": info["hasNextPage"], "cursor": info.get("endCursor"),
+                         "total_count": total_count}
     return results
 
 
@@ -189,6 +192,110 @@ def _now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _read_repositories(names, candidate, old_rows, full_names, page_fetch):
+    """Read the requested repos and report any count or live-open-set mismatch."""
+    failed = set()
+    total_counts = {}
+    active = list(names)
+    cursors = {name: None for name in names}
+    while active:
+        firsts = {name: FULL_PAGE_SIZE if name in full_names else PAGE_SIZE for name in active}
+        try:
+            pages = page_fetch(tuple(active), cursors, firsts, "all")
+        except Exception:
+            failed.update(active)
+            break
+        next_active = []
+        for name in active:
+            page = pages.get(name) if isinstance(pages, dict) else None
+            if (not isinstance(page, dict) or not isinstance(page.get("rows"), list)
+                    or type(page.get("has_next")) is not bool
+                    or type(page.get("total_count")) is not int or page["total_count"] < 0):
+                failed.add(name)
+                continue
+            count = page["total_count"]
+            if name in total_counts and total_counts[name] != count:
+                failed.add(name)
+                continue
+            total_counts[name] = count
+            try:
+                normalized = [_pull_row(name, item) for item in page["rows"]]
+            except (TypeError, ValueError):
+                failed.add(name)
+                continue
+            old_codes = old_rows.get(name, {})
+            has_exact_overlap = (name not in full_names and any(
+                row["code"] in old_codes and row["updated_at"] == old_codes[row["code"]].get("updated_at")
+                for row in normalized))
+            for row in normalized:
+                candidate[name][row["code"]] = row
+            if has_exact_overlap or not page["has_next"]:
+                continue
+            cursor = page.get("cursor")
+            if not isinstance(cursor, str) or cursor == cursors[name]:
+                failed.add(name)
+                continue
+            cursors[name] = cursor
+            next_active.append(name)
+        active = next_active
+
+    open_counts = {}
+    open_codes = {name: set() for name in names}
+    active = [name for name in names if name not in failed]
+    cursors = {name: None for name in active}
+    while active:
+        firsts = {name: PAGE_SIZE for name in active}
+        try:
+            pages = page_fetch(tuple(active), cursors, firsts, "open")
+        except Exception:
+            failed.update(active)
+            break
+        next_active = []
+        for name in active:
+            page = pages.get(name) if isinstance(pages, dict) else None
+            if (not isinstance(page, dict) or not isinstance(page.get("rows"), list)
+                    or type(page.get("has_next")) is not bool
+                    or type(page.get("total_count")) is not int or page["total_count"] < 0):
+                failed.add(name)
+                continue
+            count = page["total_count"]
+            if name in open_counts and open_counts[name] != count:
+                failed.add(name)
+                continue
+            open_counts[name] = count
+            try:
+                normalized = [_pull_row(name, item) for item in page["rows"]]
+            except (TypeError, ValueError):
+                failed.add(name)
+                continue
+            if any(row["pr_state"] not in ("open", "draft") for row in normalized):
+                failed.add(name)
+                continue
+            for row in normalized:
+                candidate[name][row["code"]] = row
+                open_codes[name].add(row["code"])
+            if not page["has_next"]:
+                continue
+            cursor = page.get("cursor")
+            if not isinstance(cursor, str) or cursor == cursors[name]:
+                failed.add(name)
+                continue
+            cursors[name] = cursor
+            next_active.append(name)
+        active = next_active
+
+    inconsistent = set()
+    for name in names:
+        if name in failed:
+            continue
+        if (len(candidate[name]) != total_counts.get(name)
+                or len(open_codes[name]) != open_counts.get(name)
+                or any(row.get("pr_state") in ("open", "draft") and code not in open_codes[name]
+                       for code, row in candidate[name].items())):
+            inconsistent.add(name)
+    return failed, inconsistent
+
+
 def collect(repos, previous=None, *, full=False, page_fetch_fn=None, now_fn=_now):
     """Incrementally fetch changed PRs, refresh every open PR, and retain failed repos verbatim."""
     names = tuple(dict.fromkeys(repos))
@@ -207,79 +314,18 @@ def collect(repos, previous=None, *, full=False, page_fetch_fn=None, now_fn=_now
         needs_full[name] = full or not isinstance(read_at, str) or not read_at or not consistent
         candidate[name] = {} if needs_full[name] else {code: dict(row) for code, row in cached.items()}
 
-    failed = set()
-    active = list(names)
-    cursors = {name: None for name in names}
-    while active:
-        firsts = {name: FULL_PAGE_SIZE if needs_full[name] else PAGE_SIZE for name in active}
-        try:
-            pages = page_fetch(tuple(active), cursors, firsts, "all")
-        except Exception:
-            failed.update(active)
-            break
-        next_active = []
-        for name in active:
-            page = pages.get(name) if isinstance(pages, dict) else None
-            if (not isinstance(page, dict) or not isinstance(page.get("rows"), list)
-                    or type(page.get("has_next")) is not bool):
-                failed.add(name)
-                continue
-            try:
-                normalized = [_pull_row(name, item) for item in page["rows"]]
-            except (TypeError, ValueError):
-                failed.add(name)
-                continue
-            old_codes = old_rows.get(name, {})
-            overlapped = not needs_full[name] and any(row["code"] in old_codes for row in normalized)
-            for row in normalized:
-                candidate[name][row["code"]] = row
-            if overlapped or not page["has_next"]:
-                continue
-            cursor = page.get("cursor")
-            if not isinstance(cursor, str) or cursor == cursors[name]:
-                failed.add(name)
-                continue
-            cursors[name] = cursor
-            next_active.append(name)
-        active = next_active
-
-    # A separate live pass is required because check rollups and mergeability can change
-    # without changing the pull request's updatedAt value.
-    active = [name for name in names if name not in failed]
-    cursors = {name: None for name in active}
-    while active:
-        firsts = {name: PAGE_SIZE for name in active}
-        try:
-            pages = page_fetch(tuple(active), cursors, firsts, "open")
-        except Exception:
-            failed.update(active)
-            break
-        next_active = []
-        for name in active:
-            page = pages.get(name) if isinstance(pages, dict) else None
-            if (not isinstance(page, dict) or not isinstance(page.get("rows"), list)
-                    or type(page.get("has_next")) is not bool):
-                failed.add(name)
-                continue
-            try:
-                normalized = [_pull_row(name, item) for item in page["rows"]]
-            except (TypeError, ValueError):
-                failed.add(name)
-                continue
-            if any(row["pr_state"] not in ("open", "draft") for row in normalized):
-                failed.add(name)
-                continue
-            for row in normalized:
-                candidate[name][row["code"]] = row
-            if not page["has_next"]:
-                continue
-            cursor = page.get("cursor")
-            if not isinstance(cursor, str) or cursor == cursors[name]:
-                failed.add(name)
-                continue
-            cursors[name] = cursor
-            next_active.append(name)
-        active = next_active
+    failed, inconsistent = _read_repositories(
+        names, candidate, old_rows, {name for name, required in needs_full.items() if required}, page_fetch)
+    retry_names = tuple(name for name in names if name in inconsistent and not needs_full[name])
+    if retry_names:
+        retry_candidates = {name: {} for name in retry_names}
+        retry_failed, retry_inconsistent = _read_repositories(
+            retry_names, retry_candidates, old_rows, set(retry_names), page_fetch)
+        failed.update(retry_failed | retry_inconsistent)
+        for name in retry_names:
+            if name not in failed:
+                candidate[name] = retry_candidates[name]
+    failed.update(name for name in inconsistent if needs_full[name])
 
     statuses = []
     rows = []
@@ -302,7 +348,7 @@ def collect(repos, previous=None, *, full=False, page_fetch_fn=None, now_fn=_now
 
 def serialize(document):
     """Return deterministic UTF-8 JSON bytes with stable key and row ordering."""
-    return (json.dumps(document, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    return (json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
 
 
 def write_private(document, target):
