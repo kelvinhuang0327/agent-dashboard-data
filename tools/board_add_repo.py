@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -22,6 +23,7 @@ else:  # support the documented ``python tools/board_add_repo.py`` form
 
 REPO_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\Z")
 SOURCE_FILES = ("repo-sources.json", "pr-sources.json")
+PREVIEW_SOURCES = "preview-sources.json"
 
 
 def _gh_binary() -> str:
@@ -76,6 +78,20 @@ def _read_config(path: Path) -> tuple[bytes, dict]:
     return raw, document
 
 
+def _read_preview_sources(path: Path) -> tuple[bytes, dict]:
+    info = path.lstat()
+    if (stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600):
+        raise ValueError("preview-sources.json must be a regular user-owned file with mode 0600")
+    raw = path.read_bytes()
+    if len(raw) > 2_000_000:
+        raise ValueError("preview-sources.json is too large")
+    document = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+    if not isinstance(document, dict) or not isinstance(document.get("sources"), dict):
+        raise ValueError("preview-sources.json must contain a source map")
+    return raw, document
+
+
 def _stage(board: Path, content: bytes) -> Path:
     descriptor, name = tempfile.mkstemp(prefix=".board-add-repo-", suffix=".tmp", dir=board)
     path = Path(name)
@@ -116,9 +132,34 @@ def add_repo(board: str | Path, repo: str) -> bool:
         if canonical.casefold() not in {name.casefold() for name in document["repos"]}:
             document["repos"].append(canonical)
             changed = True
-        new_bytes.append((json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+            new_bytes.append((json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+        else:
+            new_bytes.append(raw)
     if not changed:
         return False
+
+    manifest_path = board / PREVIEW_SOURCES
+    manifest_present = manifest_path.exists() or manifest_path.is_symlink()
+    if not manifest_present:
+        if documents[0].get("preview_guard_required") is True:
+            raise ValueError("preview-sources.json is required when preview_guard_required is true")
+    else:
+        manifest_raw, manifest = _read_preview_sources(manifest_path)
+        sources = manifest["sources"]
+        updated_manifest = False
+        for index, name in enumerate(SOURCE_FILES):
+            if name not in sources:
+                continue
+            current_hash = hashlib.sha256(original_bytes[index]).hexdigest()
+            if sources[name] != current_hash:
+                raise ValueError(f"preview-sources.json hash does not match {name}")
+            if new_bytes[index] != original_bytes[index]:
+                sources[name] = hashlib.sha256(new_bytes[index]).hexdigest()
+                updated_manifest = True
+        if updated_manifest:
+            new_bytes.append((json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+            paths = [*paths, manifest_path]
+            original_bytes.append(manifest_raw)
 
     staged: dict[Path, Path] = {}
     backups: dict[Path, Path] = {}
