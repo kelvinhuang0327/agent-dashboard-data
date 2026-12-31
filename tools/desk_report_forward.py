@@ -21,13 +21,27 @@ ENTRY = Path(__file__).with_name("desk_report_entry.py")
 FIELDS = {"task_id", "repo", "attempt", "revision", "scope", "observed_at", "source_ref", "status", "summary", "actor", "executor", "blocker", "next_step", "evidence", "not_run"}
 KEYS = "task_id|REPO|ATTEMPT|REVISION|SCOPE|SOURCE_PROVIDER|SOURCE_REF|ACTOR|EXECUTOR|MODEL|MODEL_REF|OBSERVED_AT|STATE|SUMMARY|BLOCKER|NEXT_STEP|EVIDENCE|NOT_RUN|VERIFICATION"
 BLOCK = re.compile(r"(?m)^```(?:text|yaml)?\s*\n(?P<body>(?:(?:" + KEYS + r"):.*(?:\n|$))+)(?P<end>```)$")
-# Models often leave the fence out. Only a whole block, first line to last line, counts.
-BARE = re.compile(r"(?m)^(?P<body>task_id:.*\n(?:(?:" + KEYS + r"):.*\n)+VERIFICATION:.*)$")
+# Models often leave the fence out. Read only a contiguous run of labelled rows
+# that begins at task_id; forward() names any missing required fields.
+BARE = re.compile(
+    r"(?m)^(?P<body>task_id:[ \t]*(?!<)[^\r\n]*(?:\r?\n|$)"
+    r"(?:(?:" + KEYS + r"):[^\r\n]*(?:\r?\n|$))*)"
+)
 STARTED = re.compile(r"(?m)^task_id:[ \t]*[^<\s].*\n(?:.*\n)*?OBSERVED_AT:")
 FENCE = re.compile(r"(?m)^[ \t]*```")
 # Placeholders in these optional fields mean "not filled", never literal text.
 EMPTY = {"", "null", "none", "unknown"}
 OPTIONAL = ("actor", "executor", "blocker", "next_step", "source_ref")
+REQUIRED_REPORT_FIELDS = (
+    ("task_id", "task_id"),
+    ("repo", "REPO"),
+    ("attempt", "ATTEMPT"),
+    ("revision", "REVISION"),
+    ("scope", "SCOPE"),
+    ("observed_at", "OBSERVED_AT"),
+    ("status", "STATE"),
+    ("summary", "SUMMARY"),
+)
 # Lines the desk never receives. They are still screened before being dropped.
 WITHHELD = ("SOURCE_PROVIDER", "MODEL", "MODEL_REF", "VERIFICATION", "EVIDENCE")
 LINK_SCHEME = re.compile(r"(?i)https?://")
@@ -63,7 +77,12 @@ def _outside_fence(message: str, match: re.Match[str]) -> bool:
 
 
 def _blocks(message: str) -> list[re.Match[str]]:
-    return [*BLOCK.finditer(message), *(m for m in BARE.finditer(message) if _outside_fence(message, m))]
+    bare = (
+        m for m in BARE.finditer(message)
+        if _outside_fence(message, m)
+        and not re.match(r"[ \t]*\r?\n[ \t]*(?:" + KEYS + r"):", message[m.end():])
+    )
+    return [*BLOCK.finditer(message), *bare]
 
 
 def parse_message(message: str) -> tuple[dict[str, Any] | None, bool]:
@@ -244,6 +263,9 @@ def forward(message: str, env: dict[str, str] | None = None, *, timeout: float =
         return 0, None
     if fields is None:
         return 2, _ambiguity(message)
+    missing = [label for name, label in REQUIRED_REPORT_FIELDS if name not in fields]
+    if missing:
+        return 2, f"{', '.join(missing)}: required field missing"
     if str(fields.get("revision", "")).lower() in EMPTY:
         return 2, "REVISION: missing revision; an exact commit is required"
     withheld = _withheld_private(message)

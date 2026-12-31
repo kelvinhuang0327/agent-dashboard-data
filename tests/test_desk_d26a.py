@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
+import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 from tools import desk_auto_reports
 from tools.desk_snapshot import digest
@@ -52,3 +55,124 @@ def test_source_intake_keeps_fixed_import_reasons_and_rejection_count(tmp_path: 
     source = desk_auto_reports.private_source_intake(tmp_path, feed)["codex"]
     assert source["skipped"] == 2
     assert source["reasons"] == ["回報欄位或來源身分不符", "檔案或 JSON 無法核對"]
+
+
+def _report_board(tmp_path: Path, repo: str, *, report_count: int = 1) -> tuple[Path, Path]:
+    board = tmp_path / "board"
+    board.mkdir()
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (board / "repo-sources.json").write_text(
+        json.dumps({"workspace": str(workspace), "repos": ["ExampleRepo"]}), encoding="utf-8"
+    )
+    exports = board / "codex-exports"
+    exports.mkdir(mode=0o700)
+    for index in range(report_count):
+        raw = {
+            "repo": repo,
+            "task_id": f"sample-task-{index}",
+            "attempt": 1,
+            "revision": "a" * 40,
+            "scope": "sample-scope",
+            "source_ref": f"sample-ref-{index}",
+            "observed_at": "2026-12-30T10:00:00Z",
+            "summary": "Synthetic report for import mapping.",
+            "status_text": "STATUS: PASS",
+            "source_provider": "codex",
+        }
+        (exports / f"sample-{index}.json").write_text(json.dumps(raw), encoding="utf-8")
+    return board, workspace
+
+
+def _git_origin(monkeypatch, remote: str, calls: list[dict]) -> None:
+    def run(command, **kwargs):
+        calls.append({"command": command, **kwargs})
+        return SimpleNamespace(returncode=0, stdout=remote, stderr="")
+
+    monkeypatch.setattr(desk_auto_reports.subprocess, "run", run)
+
+
+def test_repo_folder_origin_maps_to_allowlisted_repo_once_and_reloads_without_duplicate_rows(
+    tmp_path: Path, monkeypatch
+):
+    board, workspace = _report_board(tmp_path, "LocalCheckout", report_count=2)
+    (workspace / "LocalCheckout").mkdir()
+    calls: list[dict] = []
+    _git_origin(monkeypatch, "https://github.com/owner/ExampleRepo.git", calls)
+
+    first = desk_auto_reports.refresh_exports(board, {"ExampleRepo"}, "owner")
+    assert first["codex"] == {"loaded": 2, "skipped": 0}
+    assert len(calls) == 1 and calls[0]["timeout"] == 2.0
+    inbox = board / "task-reports.jsonl"
+    rows = [json.loads(line) for line in inbox.read_text(encoding="utf-8").splitlines()]
+    assert {row["repo"] for row in rows} == {"ExampleRepo"}
+
+    second = desk_auto_reports.refresh_exports(board, {"ExampleRepo"}, "owner")
+    assert second["codex"] == {"loaded": 2, "skipped": 0}
+    assert len(calls) == 2
+    assert len(inbox.read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_repo_folder_symlink_is_not_queried_or_mapped(tmp_path: Path, monkeypatch):
+    board, workspace = _report_board(tmp_path, "LinkedCheckout")
+    (workspace / "real-checkout").mkdir()
+    (workspace / "LinkedCheckout").symlink_to(workspace / "real-checkout", target_is_directory=True)
+    calls: list[dict] = []
+
+    def run(command, **kwargs):
+        calls.append({"command": command, **kwargs})
+        return SimpleNamespace(returncode=0, stdout="https://github.com/owner/ExampleRepo.git", stderr="")
+
+    monkeypatch.setattr(desk_auto_reports.subprocess, "run", run)
+    result = desk_auto_reports.refresh_exports(board, {"ExampleRepo"}, "owner")
+    assert result["codex"] == {"loaded": 0, "skipped": 1}
+    assert calls == []
+
+
+def test_repo_folder_origin_for_another_owner_is_not_mapped(tmp_path: Path, monkeypatch):
+    board, workspace = _report_board(tmp_path, "LocalCheckout")
+    (workspace / "LocalCheckout").mkdir()
+    calls: list[dict] = []
+    _git_origin(monkeypatch, "https://github.com/other-owner/ExampleRepo.git", calls)
+    result = desk_auto_reports.refresh_exports(board, {"ExampleRepo"}, "owner")
+    assert result["codex"] == {"loaded": 0, "skipped": 1}
+    assert len(calls) == 1
+
+
+def test_repo_folder_origin_repo_outside_allowlist_is_not_mapped(tmp_path: Path, monkeypatch):
+    board, workspace = _report_board(tmp_path, "LocalCheckout")
+    (workspace / "LocalCheckout").mkdir()
+    calls: list[dict] = []
+    _git_origin(monkeypatch, "https://github.com/owner/OtherRepo.git", calls)
+    result = desk_auto_reports.refresh_exports(board, {"ExampleRepo"}, "owner")
+    assert result["codex"] == {"loaded": 0, "skipped": 1}
+    assert len(calls) == 1
+
+
+def test_repo_name_with_path_separator_is_not_queried(tmp_path: Path, monkeypatch):
+    board, _workspace = _report_board(tmp_path, "../ExampleRepo")
+    calls: list[dict] = []
+
+    def run(command, **kwargs):
+        calls.append({"command": command, **kwargs})
+        return SimpleNamespace(returncode=0, stdout="https://github.com/owner/ExampleRepo.git", stderr="")
+
+    monkeypatch.setattr(desk_auto_reports.subprocess, "run", run)
+    result = desk_auto_reports.refresh_exports(board, {"ExampleRepo"}, "owner")
+    assert result["codex"] == {"loaded": 0, "skipped": 1}
+    assert calls == []
+
+
+def test_repo_folder_git_timeout_is_ignored(tmp_path: Path, monkeypatch):
+    board, workspace = _report_board(tmp_path, "LocalCheckout")
+    (workspace / "LocalCheckout").mkdir()
+    calls: list[dict] = []
+
+    def timeout(command, **kwargs):
+        calls.append({"command": command, **kwargs})
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(desk_auto_reports.subprocess, "run", timeout)
+    result = desk_auto_reports.refresh_exports(board, {"ExampleRepo"}, "owner")
+    assert result["codex"] == {"loaded": 0, "skipped": 1}
+    assert len(calls) == 1 and calls[0]["timeout"] == 2.0
