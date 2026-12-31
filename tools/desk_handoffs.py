@@ -21,6 +21,7 @@ GROUPS = {"MSA": MSA, "MA": "MatchAnalysis", "MMS": "MoneyMarketStrategies",
           "NPR": "number-pattern-research", "Novels": "InnovativeNovels",
           "Healthy": "Healthy", "FamilyPlatform": "FamilyPlatform"}
 CONFIG = "repo-sources.json"
+PRIVATE_PR_ROWS_MAX_BYTES = 20_000_000
 
 
 def section(repo, label, note, ref):
@@ -606,15 +607,32 @@ def private_sources(folder, reports, *, exports=None, online=True):
         return {"rows": [], "cards": [], "repos": [], "warnings": ["本機交接來源無法核對，請檢查設定與工作區。"]}
 
 
+def _read_private_pr_rows(file):
+    """Read the larger private PR projection while retaining the normal file guards."""
+    if file.is_symlink() or not file.is_file() or file.resolve() != file.absolute():
+        raise ValueError("not a regular local source")
+    before = file.stat()
+    if before.st_uid != os.getuid() or before.st_mode & 0o077:
+        raise ValueError("private PR rows required")
+    if before.st_size > PRIVATE_PR_ROWS_MAX_BYTES:
+        raise ValueError("source too large")
+    raw = file.read_bytes()
+    after = file.stat()
+    if (file.is_symlink() or not file.is_file() or file.resolve() != file.absolute()
+            or before.st_ino != after.st_ino or before.st_mtime_ns != after.st_mtime_ns
+            or before.st_size != after.st_size or after.st_size != len(raw)
+            or after.st_uid != os.getuid() or after.st_mode & 0o077):
+        raise ValueError("source changed while reading")
+    return raw.decode("utf-8-sig")
+
+
 def private_pr_rows(folder, repos):
     """Read an already collected private PR projection without contacting GitHub."""
     file = folder / "pr-rows.json"
     if not file.exists() and not file.is_symlink():
         return []
     try:
-        if file.is_symlink() or file.stat().st_uid != os.getuid() or file.stat().st_mode & 0o077:
-            raise ValueError("private PR rows required")
-        document = json.loads(read(file)[0], object_pairs_hook=_unique)
+        document = json.loads(_read_private_pr_rows(file), object_pairs_hook=_unique)
         if (not isinstance(document, dict) or document.get("format") != 1
                 or document.get("source") != "GitHub PR" or not isinstance(document.get("rows"), list)
                 or not isinstance(document.get("repos"), list)):

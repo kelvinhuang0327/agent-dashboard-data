@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from tools.desk_pr_rows import _pull_row, collect, load_repos, serialize
+from tools.desk_pr_rows import _pull_row, collect, load_previous, load_repos, serialize
 
 
 def pull(number, state="OPEN", *, updated="2026-12-22T10:11:12Z", merged_at=None,
@@ -35,6 +35,10 @@ def row_for(name, value):
     return _pull_row(name, value)
 
 
+def page(rows, total_count, *, has_next=False, cursor=None):
+    return {"rows": rows, "has_next": has_next, "cursor": cursor, "total_count": total_count}
+
+
 class DeskPullRequestRowsTests(unittest.TestCase):
     def test_repository_names_come_from_private_source_file(self):
         from tempfile import TemporaryDirectory
@@ -62,6 +66,19 @@ class DeskPullRequestRowsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_repos(folder)
 
+    def test_indented_previous_json_remains_readable(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+
+        with TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            previous = document([])
+            source = folder / "pr-rows.json"
+            source.write_text(json.dumps(previous, indent=2), encoding="utf-8")
+            source.chmod(0o600)
+
+            self.assertEqual(load_previous(folder), previous)
+
     def test_incremental_pages_only_the_repo_without_an_existing_overlap(self):
         old_one = row_for("SyntheticOne", pull(1, check_state="SUCCESS"))
         old_two = row_for("SyntheticTwo", pull(2, check_state="SUCCESS"))
@@ -75,12 +92,13 @@ class DeskPullRequestRowsTests(unittest.TestCase):
             calls.append((tuple(names), dict(cursors), dict(firsts), mode))
             if mode == "all" and cursors["SyntheticOne"] is None:
                 return {
-                    "SyntheticOne": {"rows": [pull(3)], "has_next": True, "cursor": "one-next"},
-                    "SyntheticTwo": {"rows": [pull(2)], "has_next": False, "cursor": None},
+                    "SyntheticOne": page([pull(3)], 2, has_next=True, cursor="one-next"),
+                    "SyntheticTwo": page([pull(2)], 1),
                 }
             if mode == "all":
-                return {"SyntheticOne": {"rows": [pull(1)], "has_next": True, "cursor": "one-next-2"}}
-            return {name: {"rows": [], "has_next": False, "cursor": None} for name in names}
+                return {"SyntheticOne": page([pull(1)], 2, has_next=True, cursor="one-next-2")}
+            return {"SyntheticOne": page([pull(1), pull(3)], 2),
+                    "SyntheticTwo": page([pull(2)], 1)}
 
         result = collect(("SyntheticOne", "SyntheticTwo"), previous, page_fetch_fn=page_fetch,
                          now_fn=lambda: "2026-12-26T10:00:00Z")
@@ -100,12 +118,10 @@ class DeskPullRequestRowsTests(unittest.TestCase):
         def page_fetch(names, cursors, firsts, mode):
             calls.append((mode, cursors["SyntheticOne"], firsts["SyntheticOne"]))
             if mode == "all" and cursors["SyntheticOne"] is None:
-                return {"SyntheticOne": {"rows": [pull(1)], "has_next": True, "cursor": "next"}}
+                return {"SyntheticOne": page([pull(1)], 2, has_next=True, cursor="next")}
             if mode == "all":
-                return {"SyntheticOne": {"rows": [pull(2, "MERGED", merged_at="2026-12-23T00:00:00Z")],
-                                          "has_next": False, "cursor": None}}
-            return {"SyntheticOne": {"rows": [pull(1, check_state="SUCCESS")],
-                                      "has_next": False, "cursor": None}}
+                return {"SyntheticOne": page([pull(2, "MERGED", merged_at="2026-12-23T00:00:00Z")], 2)}
+            return {"SyntheticOne": page([pull(1, check_state="SUCCESS")], 1)}
 
         result = collect(("SyntheticOne",), full=True, page_fetch_fn=page_fetch,
                          now_fn=lambda: "2026-12-26T10:00:00Z")
@@ -121,9 +137,8 @@ class DeskPullRequestRowsTests(unittest.TestCase):
 
         def page_fetch(names, cursors, firsts, mode):
             if mode == "all":
-                return {"SyntheticOne": {"rows": [pull(4, "MERGED", merged_at="2026-12-26T09:00:00Z")],
-                                          "has_next": False, "cursor": None}}
-            return {"SyntheticOne": {"rows": [], "has_next": False, "cursor": None}}
+                return {"SyntheticOne": page([pull(4, "MERGED", merged_at="2026-12-26T09:00:00Z")], 1)}
+            return {"SyntheticOne": page([], 0)}
 
         result = collect(("SyntheticOne",), previous, page_fetch_fn=page_fetch,
                          now_fn=lambda: "2026-12-26T10:00:00Z")
@@ -142,11 +157,10 @@ class DeskPullRequestRowsTests(unittest.TestCase):
         def page_fetch(names, cursors, firsts, mode):
             if mode == "all":
                 return {
-                    "SyntheticOne": {"rows": [pull(1, updated="2026-12-26T09:00:00Z")],
-                                     "has_next": False, "cursor": None},
+                    "SyntheticOne": page([pull(1, updated="2026-12-26T09:00:00Z")], 1),
                     "SyntheticTwo": None,
                 }
-            return {"SyntheticOne": {"rows": [], "has_next": False, "cursor": None}}
+            return {"SyntheticOne": page([pull(1, updated="2026-12-26T09:00:00Z")], 1)}
 
         result = collect(("SyntheticOne", "SyntheticTwo"), previous, page_fetch_fn=page_fetch,
                          now_fn=lambda: "2026-12-26T10:00:00Z")
@@ -161,10 +175,8 @@ class DeskPullRequestRowsTests(unittest.TestCase):
 
         def page_fetch(names, cursors, firsts, mode):
             if mode == "all":
-                return {"SyntheticOne": {"rows": [pull(7, check_state="SUCCESS")],
-                                          "has_next": False, "cursor": None}}
-            return {"SyntheticOne": {"rows": [pull(7, check_state="FAILURE")],
-                                      "has_next": False, "cursor": None}}
+                return {"SyntheticOne": page([pull(7, check_state="SUCCESS")], 1)}
+            return {"SyntheticOne": page([pull(7, check_state="FAILURE")], 1)}
 
         result = collect(("SyntheticOne",), previous, page_fetch_fn=page_fetch,
                          now_fn=lambda: "2026-12-26T10:00:00Z")
@@ -186,7 +198,89 @@ class DeskPullRequestRowsTests(unittest.TestCase):
     def test_serialization_is_byte_stable(self):
         value = row_for("SyntheticOne", pull(1, check_state="SUCCESS"))
         value_doc = document([value])
-        self.assertEqual(serialize(value_doc), serialize(json.loads(serialize(value_doc))))
+        serialized = serialize(value_doc)
+        self.assertEqual(serialized, serialize(json.loads(serialized)))
+        self.assertTrue(serialized.endswith(b"\n"))
+        self.assertNotIn(b"\n ", serialized)
+
+    def test_incremental_continues_past_changed_known_row_and_refreshes_later_merge(self):
+        previous_rows = [row_for("SyntheticOne", pull(number)) for number in (1, 2)]
+        previous = document(previous_rows)
+        calls = []
+
+        def page_fetch(names, cursors, firsts, mode):
+            calls.append((mode, cursors["SyntheticOne"]))
+            if mode == "all" and cursors["SyntheticOne"] is None:
+                return {"SyntheticOne": page([
+                    pull(3, updated="2026-12-26T09:00:00Z"),
+                    pull(1, updated="2026-12-26T09:00:00Z"),
+                ], 3, has_next=True, cursor="next")}
+            if mode == "all":
+                return {"SyntheticOne": page([
+                    pull(2, "MERGED", updated="2026-12-26T09:00:00Z",
+                         merged_at="2026-12-26T09:00:00Z"),
+                ], 3)}
+            return {"SyntheticOne": page([
+                pull(1, updated="2026-12-26T09:00:00Z"),
+                pull(3, updated="2026-12-26T09:00:00Z"),
+            ], 2)}
+
+        result = collect(("SyntheticOne",), previous, page_fetch_fn=page_fetch,
+                         now_fn=lambda: "2026-12-26T10:00:00Z")
+
+        self.assertEqual(calls[:2], [("all", None), ("all", "next")])
+        merged = next(row for row in result["rows"] if row["code"] == "pr-2")
+        self.assertEqual((merged["pr_state"], merged["merged_at"]),
+                         ("merged", "2026-12-26T09:00:00Z"))
+        self.assertEqual(result["repos"][0]["status"], "ok")
+
+    def test_count_and_open_state_mismatch_triggers_full_recovery(self):
+        actual = [pull(number, updated="2026-12-26T09:00:00Z",
+                       state="MERGED" if number <= 3 or number > 20 else "OPEN",
+                       merged_at="2026-12-26T09:00:00Z" if number <= 3 or number > 20 else None)
+                  for number in range(1, 26)]
+        cached = [row_for("SyntheticOne", pull(number)) for number in range(1, 21)]
+        previous = document(cached)
+        calls = []
+
+        def page_fetch(names, cursors, firsts, mode):
+            calls.append((mode, firsts["SyntheticOne"], cursors["SyntheticOne"]))
+            if mode == "all" and firsts["SyntheticOne"] == 25 and cursors["SyntheticOne"] is None:
+                # Five rows are absent from cache. Three cached rows have stale open state.
+                return {"SyntheticOne": page([actual[0], actual[1], actual[2], pull(20)], 25,
+                                              has_next=True, cursor="incremental-next")}
+            if mode == "all" and firsts["SyntheticOne"] == 25:
+                return {"SyntheticOne": page([], 25)}
+            if mode == "all":
+                return {"SyntheticOne": page(actual, 25)}
+            return {"SyntheticOne": page([row for row in actual if row["state"] == "OPEN"], 17)}
+
+        recovered = collect(("SyntheticOne",), previous, page_fetch_fn=page_fetch,
+                            now_fn=lambda: "2026-12-26T10:00:00Z")
+        full = collect(("SyntheticOne",), previous, full=True, page_fetch_fn=page_fetch,
+                       now_fn=lambda: "2026-12-26T10:00:00Z")
+
+        self.assertEqual(len(cached), previous["repos"][0]["count"])
+        self.assertEqual(calls.count(("all", 100, None)), 2)
+        self.assertEqual(recovered, full)
+        self.assertEqual(len(recovered["rows"]), 25)
+        self.assertTrue(all(row["pr_state"] == "merged" for row in recovered["rows"][:3]))
+
+    def test_persisting_full_read_mismatch_fails_and_keeps_cached_rows(self):
+        old = row_for("SyntheticOne", pull(1, check_state="SUCCESS"))
+        previous = document([old])
+
+        def page_fetch(names, cursors, firsts, mode):
+            if mode == "all":
+                return {"SyntheticOne": page([], 2)}
+            return {"SyntheticOne": page([pull(1, check_state="FAILURE")], 1)}
+
+        result = collect(("SyntheticOne",), previous, page_fetch_fn=page_fetch,
+                         now_fn=lambda: "2026-12-26T10:00:00Z")
+
+        self.assertEqual(result["repos"][0]["status"], "failed")
+        self.assertEqual(result["repos"][0]["read_at"], previous["repos"][0]["read_at"])
+        self.assertEqual(result["rows"], [old])
 
 
 if __name__ == "__main__":

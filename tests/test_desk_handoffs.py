@@ -7,7 +7,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from adapters.codex import from_report
-from tools.desk_handoffs import CONFIG, collect, private_sources
+from tools.desk_handoffs import CONFIG, collect, private_pr_rows, private_sources
 from tools.desk_snapshot import digest, html, package
 from tools.task_events import PROVIDERS
 
@@ -195,6 +195,46 @@ class RepoFeeds(TestCase):
         self.assertEqual((loaded["checks"], loaded["mergeable"], loaded["repo_read_at"]),
                          ("none", "yes", "2026-12-26T09:00:00Z"))
         self.assertTrue(loaded["owner_action_required"])
+
+    def test_private_pr_rows_reads_six_thousand_rows_above_the_general_limit(self):
+        self._pr_config()
+        rows = []
+        for number in range(1, 6001):
+            row = self._pr_row(code=f"pr-{number}")
+            row["title"] = "Synthetic pull request " + ("x" * 450) + str(number)
+            rows.append(row)
+        file = put(self.base / "pr-rows.json", {
+            "format": 1, "source": "GitHub PR", "repos": [], "rows": rows,
+        })
+        file.chmod(0o600)
+
+        self.assertGreater(file.stat().st_size, 2_000_000)
+        loaded = private_pr_rows(self.base, {"Alpha"})
+
+        self.assertEqual(len(loaded), 6000)
+        self.assertEqual(loaded[0]["code"], "pr-1")
+        self.assertEqual(loaded[-1]["code"], "pr-6000")
+
+    def test_private_pr_rows_rejects_files_above_twenty_megabytes(self):
+        self._pr_config()
+        file = self.base / "pr-rows.json"
+        file.write_bytes(b'{"format":1,"source":"GitHub PR","repos":[],"rows":[]}'
+                         + b" " * 20_000_001)
+        file.chmod(0o600)
+
+        with self.assertRaises(ValueError):
+            private_pr_rows(self.base, {"Alpha"})
+
+    def test_private_pr_rows_rejects_a_symbolic_link(self):
+        self._pr_config()
+        target = put(self.base / "target-pr-rows.json", {
+            "format": 1, "source": "GitHub PR", "repos": [], "rows": [],
+        })
+        target.chmod(0o600)
+        (self.base / "pr-rows.json").symlink_to(target)
+
+        with self.assertRaises(ValueError):
+            private_pr_rows(self.base, {"Alpha"})
 
     def test_malformed_or_over_permissive_pr_file_is_skipped_with_warning(self):
         file = self._pr_feed(self._pr_row())
