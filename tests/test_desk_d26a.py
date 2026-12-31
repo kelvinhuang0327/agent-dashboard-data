@@ -6,7 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from tools import desk_auto_reports
-from tools.desk_snapshot import digest
+from tools.desk_handoffs import collect
+from tools.desk_snapshot import digest, package
 from tools.desk_task_projection import project
 
 
@@ -176,3 +177,18 @@ def test_repo_folder_git_timeout_is_ignored(tmp_path: Path, monkeypatch):
     result = desk_auto_reports.refresh_exports(board, {"ExampleRepo"}, "owner")
     assert result["codex"] == {"loaded": 0, "skipped": 1}
     assert len(calls) == 1 and calls[0]["timeout"] == 2.0
+
+
+def test_only_reports_that_stay_hidden_are_counted_in_the_warning(tmp_path: Path, monkeypatch):
+    board, workspace = _report_board(tmp_path, "LocalCheckout", report_count=2)
+    (workspace / "LocalCheckout").mkdir()
+    exports = board / "codex-exports"
+    hidden = json.loads((exports / "sample-0.json").read_text(encoding="utf-8"))
+    hidden.update(repo="HiddenRepo", task_id="hidden-task")
+    (exports / "hidden.json").write_text(json.dumps(hidden), encoding="utf-8")
+    _git_origin(monkeypatch, "https://github.com/owner/ExampleRepo.git", [])
+    events = dict(package()["snapshot"]["reports"], tasks={})
+    feed = collect({"workspace": str(workspace), "repos": ["ExampleRepo"], "inbox": True,
+                    "auto_reports": True, "report_owner": "owner"}, events, private_dir=board)
+    assert {row["code"] for row in feed["rows"]} >= {"sample-task-0", "sample-task-1"}
+    assert [w for w in feed["warnings"] if "未顯示" in w] == ["1 筆回報未顯示：HiddenRepo 不在 repo 清單"]

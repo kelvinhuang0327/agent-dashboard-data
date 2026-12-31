@@ -16,7 +16,7 @@ from adapters.gemini import normalize_gemini_event
 from .desk_inbox_bridge import _safe_event
 from .task_events import validate_event
 from .desk_report_inbox import append_once, normalize_report
-from .desk_rounds import ERRORS, read
+from .desk_rounds import ERRORS, check_id, read
 from .validate import _unique
 
 SLOTS = ("codex", "claude1", "claude2", "gemini")
@@ -247,10 +247,11 @@ def _repo_alias(workspace, name, repos, owner):
     return repo
 
 
-def refresh_exports(folder, repos, owner, *, diagnostics=None):
+def refresh_exports(folder, repos, owner, *, diagnostics=None, unlisted=None):
     """Count valid files currently present, not newly written events.
 
     Optional private diagnostics use fixed reason labels, without raw file names or exception text.
+    Optional ``unlisted`` counts valid repo names that stay outside the list after folder mapping.
     """
     inbox = folder / "task-reports.jsonl"
     published = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -290,6 +291,8 @@ def refresh_exports(folder, repos, owner, *, diagnostics=None):
                         repo_aliases[raw_repo] = _repo_alias(workspace, raw_repo, repos, owner)
                     canonical_repo = repo_aliases[raw_repo]
                     if canonical_repo is None:
+                        if unlisted is not None:
+                            unlisted[check_id(raw_repo)] += 1
                         raise ValueError("unexpected repository")
                     raw = dict(raw, repo=canonical_repo)
                 reason = "回報欄位或來源身分不符"

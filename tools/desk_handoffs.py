@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 import re
-import stat
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -54,33 +53,6 @@ def report_error_warning(private_dir, warnings):
             warnings.append("自動回報錯誤紀錄無法核對。")
     except ERRORS:
         warnings.append("自動回報錯誤紀錄無法核對。")
-
-
-def unlisted_report_exports(private_dir, allowed_repos):
-    """Count validly named repos in auto-import exports before their allowlist filter."""
-    skipped = Counter()
-    for slot in ("codex", "claude1", "claude2", "gemini"):
-        directory = Path(private_dir) / (slot + "-exports")
-        if not directory.exists() and not directory.is_symlink():
-            continue
-        try:
-            info = directory.stat()
-            if (directory.is_symlink() or not stat.S_ISDIR(info.st_mode)
-                    or directory.resolve() != directory.absolute()
-                    or info.st_uid != os.getuid() or info.st_mode & 0o077):
-                continue
-            files = sorted(directory.glob("*.json"))
-        except ERRORS:
-            continue
-        for file in files:
-            try:
-                document = json.loads(read(file)[0], object_pairs_hook=_unique)
-                repo = check_id(document.get("repo")) if isinstance(document, dict) else None
-            except ERRORS:
-                continue
-            if repo is not None and repo not in allowed_repos:
-                skipped[repo] += 1
-    return skipped
 
 
 def overview(file):
@@ -405,8 +377,8 @@ def collect(cfg, reports, *, private_dir=None, exports=None, online=True):
         try:
             if cfg.get("auto_reports") is True:
                 from .desk_auto_reports import refresh_exports
-                skipped_reports.update(unlisted_report_exports(private_dir, repos))
-                intake = refresh_exports(private_dir, repos, cfg.get("report_owner"), diagnostics=diagnostics)
+                intake = refresh_exports(private_dir, repos, cfg.get("report_owner"),
+                                         diagnostics=diagnostics, unlisted=skipped_reports)
             try:
                 local_events = inbox_events(private_dir, repos, model_pins=cfg.get("model_pins"),
                                             proofs=proofs, skipped_repos=skipped_reports)
