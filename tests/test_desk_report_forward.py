@@ -315,6 +315,21 @@ def test_report_without_a_fence_still_reaches_the_entry(tmp_path: Path, slot: st
     assert parse_message(bare(standard(slot)) + "\n\n" + standard(slot)) == (None, True)
 
 
+def test_bare_report_without_verification_and_with_trailing_spaces_reaches_the_entry(tmp_path: Path) -> None:
+    report = bare(standard("codex").replace("VERIFICATION: null\n", ""))
+    message = "\n".join(line.rstrip() + "  " for line in report.splitlines())
+    assert message.rstrip().splitlines()[-1].startswith("NOT_RUN:")
+    assert send(tmp_path.resolve(), "codex", message) == (0, None)
+    assert len(exports(tmp_path, "codex")) == 1
+
+
+def test_bare_report_missing_revision_is_rejected_with_field_name(tmp_path: Path) -> None:
+    message = bare(standard("codex").replace("REVISION: " + "a" * 40 + "\n", ""))
+    code, reason = send(tmp_path.resolve(), "codex", message)
+    assert code == 2 and reason == "REVISION: required field missing"
+    assert exports(tmp_path, "codex") == []
+
+
 @pytest.mark.parametrize("fence", ["```markdown\n", "```json\n", "  ```\n"])
 def test_quoted_example_is_not_a_report(fence: str) -> None:
     quoted = "Example:\n\n" + fence + standard("codex").removeprefix("```text\n").removesuffix("```") + "```\n"

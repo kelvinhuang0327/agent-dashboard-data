@@ -2,8 +2,12 @@
 import json
 import os
 import re
+import stat
+import subprocess
 import tempfile
 from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
 
 from adapters.claude_adapter import to_event
 from adapters.codex import from_report
@@ -169,6 +173,80 @@ def convert(slot, raw, published, owner):
     return normalize_report(event, published)
 
 
+def _configured_workspace(folder):
+    """Read the configured workspace without following a config or workspace symlink."""
+    config = folder / "repo-sources.json"
+    try:
+        payload = json.loads(read(config)[0], object_pairs_hook=_unique)
+        value = payload.get("workspace") if isinstance(payload, dict) else None
+        if not isinstance(value, str):
+            return None
+        workspace = Path(value)
+        if (not workspace.is_absolute() or workspace.is_symlink() or not workspace.is_dir()
+                or workspace.resolve() != workspace.absolute()):
+            return None
+        return workspace
+    except ERRORS:
+        return None
+
+
+def _safe_repo_directory_name(name):
+    return (isinstance(name, str) and bool(name) and name not in {".", ".."}
+            and "/" not in name and "\\" not in name
+            and os.sep not in name and (os.altsep is None or os.altsep not in name))
+
+
+def _origin_identity(remote):
+    """Return an origin's owner and repository for URL and scp-style remotes."""
+    if not isinstance(remote, str) or not remote:
+        return None
+    parsed = urlsplit(remote)
+    if parsed.scheme:
+        if parsed.scheme.lower() not in {"https", "http", "ssh", "git"} or not parsed.hostname:
+            return None
+        path = parsed.path
+    else:
+        match = re.fullmatch(r"(?:[^@/:\s]+@)?[^/:\s]+:([^\s]+)", remote)
+        if not match:
+            return None
+        path = match.group(1)
+    pieces = path.strip("/").split("/")
+    if len(pieces) != 2:
+        return None
+    repo = pieces[1]
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+    if not pieces[0] or not repo:
+        return None
+    return pieces[0], repo
+
+
+def _repo_alias(workspace, name, repos, owner):
+    """Map a local checkout folder to its configured repo name when origin proves it."""
+    if workspace is None or not owner or not _safe_repo_directory_name(name):
+        return None
+    directory = workspace / name
+    try:
+        info = directory.lstat()
+        if not stat.S_ISDIR(info.st_mode):
+            return None
+        result = subprocess.run(
+            ["git", "-C", str(directory), "remote", "get-url", "origin"],
+            capture_output=True, text=True, timeout=2.0, check=False,
+        )
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    identity = _origin_identity(result.stdout.strip())
+    if identity is None:
+        return None
+    remote_owner, repo = identity
+    if remote_owner.casefold() != owner.casefold() or repo not in repos:
+        return None
+    return repo
+
+
 def refresh_exports(folder, repos, owner, *, diagnostics=None):
     """Count valid files currently present, not newly written events.
 
@@ -178,6 +256,8 @@ def refresh_exports(folder, repos, owner, *, diagnostics=None):
     published = datetime.now(timezone.utc).isoformat(timespec="seconds")
     result = {}
     source_reads = {}
+    workspace = _configured_workspace(folder)
+    repo_aliases = {}
     for slot in SLOTS:
         directory = folder / (slot + "-exports")
         count = result[slot] = {"loaded": 0, "skipped": 0}
@@ -204,8 +284,14 @@ def refresh_exports(folder, repos, owner, *, diagnostics=None):
             try:
                 raw = json.loads(read(file)[0], object_pairs_hook=_unique)
                 reason = "Repo 不在清單"
-                if raw["repo"] not in repos:
-                    raise ValueError("unexpected repository")
+                raw_repo = raw["repo"]
+                if raw_repo not in repos:
+                    if raw_repo not in repo_aliases:
+                        repo_aliases[raw_repo] = _repo_alias(workspace, raw_repo, repos, owner)
+                    canonical_repo = repo_aliases[raw_repo]
+                    if canonical_repo is None:
+                        raise ValueError("unexpected repository")
+                    raw = dict(raw, repo=canonical_repo)
                 reason = "回報欄位或來源身分不符"
                 event = convert(slot, raw, published, owner)
                 validate_event(_safe_event(event))
