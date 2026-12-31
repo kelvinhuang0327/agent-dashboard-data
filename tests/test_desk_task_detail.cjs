@@ -42,10 +42,10 @@ test('archived task without events explains missing timeline and keeps last know
 
 test('linked task shows decision question, recommendation, reason, status and version inline', () => {
   const box = new FakeElement('div');
-  const task = { kind: 'task', repo: 'RepoA', code: 'T7', attempt: 2 };
+  const task = { kind: 'task', repo: 'RepoA', code: 'T7', attempt: 2, revision: 'c'.repeat(40) };
   const ruling = { id: 'D7', version: 'v3', question: '如何處理？', recommendation: '採方案 A',
     evidence: ['因為風險較低。'], status: 'pending' };
-  const link = { repo: 'RepoA', code: 'T7', attempt: 2, decision_id: 'D7', ruling_version: 'v3',
+  const link = { repo: 'RepoA', code: 'T7', attempt: 2, revision: 'c'.repeat(40), decision_id: 'D7', ruling_version: 'v3',
     evidence_ref: `sha256:${'a'.repeat(64)}`, evidence_summary_sha256: 'a'.repeat(64), evidence_verified: true, state: 'linked' };
   const state = links.renderTaskLinks(box, task, [ruling], [link], () => {}, doc);
   assert.equal(state.state, 'linked');
@@ -54,9 +54,9 @@ test('linked task shows decision question, recommendation, reason, status and ve
 });
 
 test('changed ruling version shows current decision and asks for recheck; missing attempt names condition', () => {
-  const task = { kind: 'task', repo: 'RepoA', code: 'T7', attempt: 2 };
+  const task = { kind: 'task', repo: 'RepoA', code: 'T7', attempt: 2, revision: 'c'.repeat(40) };
   const ruling = { id: 'D7', version: 'v4', question: '問題', recommendation: '建議', detail: '理由', status: 'decided' };
-  const link = { repo: 'RepoA', code: 'T7', attempt: 2, decision_id: 'D7', ruling_version: 'v3',
+  const link = { repo: 'RepoA', code: 'T7', attempt: 2, revision: 'c'.repeat(40), decision_id: 'D7', ruling_version: 'v3',
     evidence_ref: `sha256:${'a'.repeat(64)}`, evidence_summary_sha256: 'a'.repeat(64), evidence_verified: true, state: 'linked' };
   const stale = new FakeElement('div');
   assert.equal(links.renderTaskLinks(stale, task, [ruling], [link], () => {}, doc).state, 'stale');
@@ -77,9 +77,9 @@ test('timeline retains summary, not run, provider name and withheld evidence cou
 
 test('linked decision displays option labels, result, evidence and next step separately', () => {
   const box = new FakeElement('div');
-  const task = {repo:'Example',code:'T1',attempt:1};
+  const task = {repo:'Example',code:'T1',attempt:1,revision:'c'.repeat(40)};
   const decision = {id:'D1',version:'v1',question:'問題',recommendation:'apply',result:'reject',options:[{id:'apply',label:'採用'},{id:'reject',label:'拒絕'}],evidence:['證據一'],next_step:'後續'};
-  const link = {repo:'Example',code:'T1',attempt:1,decision_id:'D1',ruling_version:'v1',evidence_ref:`sha256:${'a'.repeat(64)}`,evidence_summary_sha256:'a'.repeat(64),evidence_verified:true,state:'linked'};
+  const link = {repo:'Example',code:'T1',attempt:1,revision:'c'.repeat(40),decision_id:'D1',ruling_version:'v1',evidence_ref:`sha256:${'a'.repeat(64)}`,evidence_summary_sha256:'a'.repeat(64),evidence_verified:true,state:'linked'};
   links.renderTaskLinks(box, task, [decision], [link], ()=>{}, doc);
   let text=flatten(box).map(x=>x.textContent).join('\n');
   for(const value of ['建議：採用','結果：拒絕','依據：證據一','下一步：後續']) assert.ok(text.includes(value),value);

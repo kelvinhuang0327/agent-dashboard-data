@@ -29,7 +29,7 @@ const find = (root, predicate) => {
   }
   return null;
 };
-const task = { kind: 'task', repo: 'SyntheticRepo', code: 'SYNTHETIC-P2', attempt: 2, revision:'c'.repeat(40) };
+const task = { kind: 'task', repo: 'SyntheticRepo', code: 'SYNTHETIC-P2', attempt: 2, revision: 'c'.repeat(40) };
 const decision = { id: 'SYNTHETIC-D1', version: 'synthetic-v1' };
 const evidence = `sha256:${'a'.repeat(64)}`;
 
